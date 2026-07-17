@@ -1,0 +1,25 @@
+@import "tailwindcss";
+@import "@heroui/styles"; 
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@layer base {
+  /* Headings */
+  h1 { @apply text-3xl font-bold my-4; }
+  h2 { @apply text-2xl font-bold my-3; }
+  h3 { @apply text-xl font-bold my-2; }
+  h4 { @apply text-lg font-bold my-2; }
+  h5 { @apply text-base font-bold my-1; }
+  h6 { @apply text-sm font-bold my-1; }
+
+  /* Pokok Paragraf & List */
+  p { @apply text-base my-4 leading-relaxed; }
+  ul { @apply list-disc pl-8 my-4; }
+  ol { @apply list-decimal pl-8 my-4; }
+  blockquote { @apply border-l-4 border-gray-300 pl-4 my-4 italic text-gray-600; }
+  
+  /* Inline Text */
+  a { @apply text-blue-600 underline hover:text-blue-800 transition-colors; }
+  code { @apply font-mono bg-gray-100 text-sm px-1.5 py-0.5 rounded text-red-600; }
+  pre { @apply font-mono bg-gray-900 text-gray-100 p-4 rounded-lg my-4 overflow-x-auto; }
+}
