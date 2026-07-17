@@ -1,5 +1,6 @@
 import type { CardStringProps } from "../interface/interface";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Avatar,
   DropdownRoot,
@@ -16,6 +17,7 @@ import { PiBookmarkSimple } from "react-icons/pi";
 import { contextMenuPost } from "./items/itemContextmenu";
 
 export function CardString({
+  id,
   avatar,
   name,
   username,
@@ -24,12 +26,14 @@ export function CardString({
   likesCount,
   isBookmark,
 }: CardStringProps) {
+  const navigate = useNavigate();
   const [isLiked, setIsLiked] = useState(false);
   const [likes, setLikes] = useState(likesCount);
   const [isBookmarked, setIsBookmarked] = useState(isBookmark);
 
   const handleLike = (e: React.MouseEvent) => {
-    e.preventDefault(); // Biar gak ke-trigger navigasi card klo diklik
+    e.preventDefault();
+    e.stopPropagation();
     if (isLiked) {
       setLikes(likes - 1);
     } else {
@@ -37,6 +41,10 @@ export function CardString({
     }
     setIsLiked(!isLiked);
     // TODO: Di sini nanti kamu panggil fungsi update data ke Firebase Firestore
+  };
+
+  const handleGoToDetail = () => {
+    navigate(`/tweet/${id}`);
   };
 
   const handleBookmark = (e: React.MouseEvent) => {
@@ -47,12 +55,15 @@ export function CardString({
 
   const handleComment = (e: React.MouseEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     // TODO: Buka modal balasan komentar HeroUI
     console.log("Buka modal komentar");
   };
 
   return (
-    <article className=" border-b-2 border-white/20 bg-default-950/80">
+    <article
+      onClick={handleGoToDetail}
+      className=" border-b-2 border-white/20 bg-default-950/80">
       <div className="flex items-start gap-4 p-4">
         <div className="shrink-0">
           <Avatar>

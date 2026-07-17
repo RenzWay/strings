@@ -9,11 +9,17 @@ export default function MainLayout({ children }: MainLayoutProps) {
   const isHome = location.pathname === "/";
 
   return (
-    <section
-      className={`md:flex min-h-screen h-[2000px] ${isHome ? "pt-32 md:pt-36" : " md:pt-16"}`}>
-      <SidebarDesktop />
-      {children}
-      <WidgetsBar />
+    <section className="min-h-screen bg-black text-white">
+      <div className="mx-auto flex min-h-screen max-w-[1280px]">
+        <SidebarDesktop />
+        <main
+          className={`min-w-0 flex-1 border-x border-default-100/50 pb-20 md:max-w-[640px] ${
+            isHome ? "pt-32 md:pt-0" : "pt-16"
+          }`}>
+          {children}
+        </main>
+        <WidgetsBar />
+      </div>
       {isHome && <BottomNav />}
     </section>
   );

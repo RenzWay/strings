@@ -35,7 +35,7 @@ export function WidgetsBar() {
 
   return (
     // Hanya muncul di layar desktop besar (lg: 1024px+)
-    <aside className="hidden lg:flex w-87.5 flex-col p-4 gap-4 sticky top-0 h-screen overflow-y-auto border-l border-default-100/50 text-white bg-gray-950">
+    <aside className="sticky top-0 hidden  w-87.5 flex-none flex-col gap-4 overflow-y-auto p-4 text-white lg:flex">
       {/* 1. Kotak Search */}
       <div className="flex items-center gap-3 bg-default-100/50 px-4 py-2.5 rounded-full border border-transparent focus-within:border-sky-500 focus-within:bg-black transition-all">
         <FiSearch size={18} className="text-default-500" />
@@ -112,10 +112,14 @@ export function WidgetsBar() {
       {/* Button Visit Github Bawah */}
       <Button className="w-full p-4" variant="tertiary">
         <FiGithub />
-        <Link href="https://github.com/" target="_blank" rel="noreferrer">
+        <a
+          className="text-white flex items-center justify-center gap-1"
+          target="_blank"
+          href="https://github.com/RenzWay/strings"
+          rel="noreferrer">
           Visit Github
           <Link.Icon />
-        </Link>
+        </a>
       </Button>
     </aside>
   );

@@ -4,11 +4,10 @@ import { HeaderMobile } from "../components/header-mobile";
 import { HeaderDesktop } from "../components/header-desktop";
 
 export default function HomePage() {
-    const [pager, setPager] = useState("for-you");
-  
-  return (
-    <section className="min-h-screen h-[2000px] ">
+  const [pager, setPager] = useState("for-you");
 
+  return (
+    <section className="min-h-screen">
       <HeaderMobile pager={pager} onPagerChange={setPager} />
       <HeaderDesktop pager={pager} onPagerChange={setPager} />
 
@@ -16,6 +15,7 @@ export default function HomePage() {
       <main className="px-4 py-6 md:px-8">
         {pager === "for-you" ? (
           <CardString
+            id="1"
             avatar="https://img.heroui.chat/image/avatar?w=400&h=400&u=3"
             name="John Doe"
             username="johndoe"

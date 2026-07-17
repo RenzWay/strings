@@ -58,8 +58,8 @@ export function HeaderDesktop({
       : "text-gray-500";
   return (
     <header
-      className={`hidden md:flex md:fixed flex-col top-0 left-0 z-50 w-full bg-white/10 backdrop-blur-md border-b border-white/20 duration-500 ${show ? "translate-y-0" : "-translate-y-full"}`}>
-      <h1 className="pl-10">Home</h1>
+      className={`sticky top-0 z-40 hidden w-full flex-col bg-black/80 backdrop-blur-md border-b border-white/20 duration-500 md:flex ${show ? "translate-y-0" : "-translate-y-full"}`}>
+      <h1 className="px-6 py-3 text-xl font-bold">Home Page</h1>
 
       <div className="flex justify-evenly border-b px-2 pb-2 md:justify-center md:gap-8">
         <button

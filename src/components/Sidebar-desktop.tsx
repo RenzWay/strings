@@ -17,7 +17,7 @@ export function SidebarDesktop() {
   ];
 
   return (
-    <aside className="hidden md:flex md:w-68.75 flex-col p-4 border-r border-default-100/50 sticky top-0 h-screen">
+    <aside className="sticky top-0 hidden h-screen w-[275px] flex-none flex-col p-4 md:flex">
       <header className="flex gap-4">
         <Avatar>
           <Avatar.Fallback>S</Avatar.Fallback>
