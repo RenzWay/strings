@@ -10,17 +10,18 @@ export default function MainLayout({ children }: MainLayoutProps) {
 
   return (
     <section className="min-h-screen bg-black text-white">
-      <div className="mx-auto flex min-h-screen max-w-[1280px]">
+      <div className="mx-auto flex min-h-screen max-w-7xl">
         <SidebarDesktop />
         <main
-          className={`min-w-0 flex-1 border-x border-default-100/50 pb-20 md:max-w-[640px] ${
-            isHome ? "pt-32 md:pt-0" : "pt-16"
+          className={`min-w-0 flex-1 border-x border-default-100/50 pb-20 md:max-w-160 ${
+            isHome ? "pt-32 md:pt-0" : ""
           }`}>
           {children}
         </main>
         <WidgetsBar />
       </div>
-      {isHome && <BottomNav />}
+      <BottomNav />
+      {/* {isHome && <BottomNav />} */}
     </section>
   );
 }

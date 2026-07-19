@@ -53,7 +53,7 @@ export default function DetailPage() {
       {/* =========================================================
           HEADER TOP BAR DETAIL
           ========================================================= */}
-      <div className="flex items-center gap-6 px-4 py-3 sticky top-0 bg-black/60 backdrop-blur-xl z-50 border-b border-default-100/30">
+      <div className="flex items-center gap-6 px-4  sticky top-0 bg-black/60 backdrop-blur-xl z-50 border-b border-default-100/30">
         <button
           onClick={() => navigate(-1)}
           className="p-2 hover:bg-default-100/50 rounded-full transition-colors">

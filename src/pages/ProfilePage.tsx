@@ -96,6 +96,7 @@ export default function ProfilePage() {
       <div className="flex flex-col">
         {pager === "strings" ? (
           <CardString
+            id="profile-string"
             avatar="https://img.heroui.chat/image/avatar?w=400&h=400&u=3"
             name="John Doe"
             username="johndoe"
@@ -106,6 +107,7 @@ export default function ProfilePage() {
           />
         ) : pager === "replies" ? (
           <CardString
+            id="profile-reply"
             avatar="https://img.heroui.chat/image/avatar?w=400&h=400&u=4"
             name="Jane Doe"
             username="janedoe"
@@ -116,6 +118,7 @@ export default function ProfilePage() {
           />
         ) : pager === "bookmarks" ? (
           <CardString
+            id="profile-bookmark"
             avatar="https://img.heroui.chat/image/avatar?w=400&h=400&u=5"
             name="Saved String"
             username="saveduser"

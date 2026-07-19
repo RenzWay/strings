@@ -1,5 +1,5 @@
 import type { CardStringProps } from "../interface/interface";
-import { useState } from "react";
+import { useState, type Key } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Avatar,
@@ -60,6 +60,11 @@ export function CardString({
     console.log("Buka modal komentar");
   };
 
+  const handleMenuAction = (key: Key) => {
+    const selectedItem = contextMenuPost[Number(key)];
+    selectedItem?.function();
+  };
+
   return (
     <article
       onClick={handleGoToDetail}
@@ -85,23 +90,24 @@ export function CardString({
               </div>
             </div>
 
-            <DropdownRoot>
-              <DropdownTrigger className="text-default-500 hover:text-sky-500 p-2 rounded-full hover:bg-sky-500/10 transition-colors">
-                <IoIosMore size={18} />
-              </DropdownTrigger>
+            <div onClick={(e) => e.stopPropagation()}>
+              <DropdownRoot>
+                <DropdownTrigger className="text-default-500 hover:text-sky-500 p-2 rounded-full hover:bg-sky-500/10 transition-colors">
+                  <IoIosMore size={18} />
+                </DropdownTrigger>
 
-              <DropdownPopover placement="bottom">
-                <DropdownMenu
-                  onAction={(key) => console.log(`selected key: ${key}`)}>
-                  {contextMenuPost.map((item, index) => (
-                    <DropdownItem key={index} onClick={item.function}>
-                      <item.icon size={18} />
-                      <Label>{item.name}</Label>
-                    </DropdownItem>
-                  ))}
-                </DropdownMenu>
-              </DropdownPopover>
-            </DropdownRoot>
+                <DropdownPopover placement="bottom">
+                  <DropdownMenu onAction={handleMenuAction}>
+                    {contextMenuPost.map((item, index) => (
+                      <DropdownItem key={index}>
+                        <item.icon size={18} />
+                        <Label>{item.name}</Label>
+                      </DropdownItem>
+                    ))}
+                  </DropdownMenu>
+                </DropdownPopover>
+              </DropdownRoot>
+            </div>
           </div>
 
           <div className="mt-3 text-[15px] md:text-base leading-relaxed text-default-100 whitespace-pre-line">

@@ -3,6 +3,7 @@ import MainLayout from "./pages/MainLayout";
 import { Route, Routes } from "react-router-dom";
 import ProfilePage from "./pages/ProfilePage";
 import DetailPage from "./pages/DetailPage";
+import ExplorePage from "./pages/ExplorePage";
 
 function App() {
   return (
@@ -11,6 +12,7 @@ function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/explore" element={<ExplorePage />} />
           <Route path="/tweet/:id" element={<DetailPage />} />
         </Routes>
       </MainLayout>
