@@ -1,7 +1,24 @@
 import { Button, Link } from "@heroui/react";
 import { FiGithub, FiSearch } from "react-icons/fi";
 
-export function WidgetsBar() {
+export type WidgetVariant = "default" | "search";
+
+type WidgetsBarProps = {
+  variant?: WidgetVariant;
+};
+
+export function WidgetsBar({ variant = "default" }: WidgetsBarProps) {
+  const WidgetContent =
+    variant === "search" ? SearchWidgetContent : DefaultWidgetContent;
+
+  return (
+    <aside className="sticky top-0 hidden w-87.5 flex-none flex-col gap-4 overflow-y-auto p-4 text-white lg:flex">
+      <WidgetContent />
+    </aside>
+  );
+}
+
+function DefaultWidgetContent() {
   const trends = [
     {
       category: "World Cup",
@@ -34,8 +51,7 @@ export function WidgetsBar() {
   ];
 
   return (
-    // Hanya muncul di layar desktop besar (lg: 1024px+)
-    <aside className="sticky top-0 hidden  w-87.5 flex-none flex-col gap-4 overflow-y-auto p-4 text-white lg:flex">
+    <>
       {/* 1. Kotak Search */}
       <div className="flex items-center gap-3 bg-default-100/50 px-4 py-2.5 rounded-full border border-transparent focus-within:border-sky-500 focus-within:bg-black transition-all">
         <FiSearch size={18} className="text-default-500" />
@@ -121,6 +137,46 @@ export function WidgetsBar() {
           <Link.Icon />
         </a>
       </Button>
-    </aside>
+    </>
+  );
+}
+
+function SearchWidgetContent() {
+  const filters = ["Top", "Latest", "People", "Media"];
+
+  return (
+    <>
+      <div className="flex items-center gap-3 rounded-full border border-default-100/50 bg-default-100/50 px-4 py-2.5 transition-all focus-within:border-sky-500 focus-within:bg-black">
+        <FiSearch size={18} className="text-default-500" />
+        <input
+          type="text"
+          placeholder="Search String"
+          className="w-full bg-transparent text-sm placeholder:text-default-500 focus:outline-none"
+        />
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-2xl border border-default-100/50 bg-default-50/30 p-4">
+        <h3 className="font-sans text-xl font-bold">Search filters</h3>
+        <div className="flex flex-wrap gap-2">
+          {filters.map((filter) => (
+            <button
+              key={filter}
+              className="rounded-full border border-default-100/50 px-3 py-1.5 text-sm text-default-300 transition-colors hover:border-sky-500 hover:text-sky-500">
+              {filter}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-2xl border border-default-100/50 bg-default-50/30 p-4">
+        <h3 className="font-sans text-xl font-bold">Recent searches</h3>
+        <button className="text-left text-sm text-default-300 hover:text-white">
+          Ijasah jokowi
+        </button>
+        <button className="text-left text-sm text-default-300 hover:text-white">
+          World Cup
+        </button>
+      </div>
+    </>
   );
 }

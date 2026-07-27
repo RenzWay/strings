@@ -1,0 +1,187 @@
+import { useEffect, useRef, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { FiX, FiImage, FiSmile } from "react-icons/fi";
+import { Avatar, Button } from "@heroui/react";
+import type {
+  AddPostModalProps,
+  UserProfileData,
+} from "../interface/interface";
+import { auth } from "../firebase/firebase";
+import { stringModel } from "../model/string-model";
+import { compressImageToBase64 } from "../utils/imageHelper";
+
+export default function AddPostModal({ isOpen, onClose }: AddPostModalProps) {
+  const [content, setContent] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<string>("");
+  const [userData, setUserData] = useState<UserProfileData | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isOpen && auth.currentUser) {
+      stringModel
+        .getCurrentUserProfile(auth.currentUser.uid)
+        .then((profile) => {
+          if (profile) setUserData(profile as UserProfileData);
+        });
+    }
+  }, [isOpen]);
+
+  const handleImageChanger = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const compressedBase64 = await compressImageToBase64(file, 800, 800, 0.7);
+      setSelectedImage(compressedBase64);
+    } catch (e) {
+      alert(`failed proces image`);
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setSelectedImage("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if ((!content.trim() && !selectedImage) || isLoading) return;
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      alert("Kamu harus login dulu buat bikin postingan!");
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      await stringModel.createTweet(currentUser.uid, content, selectedImage);
+      setContent("");
+      setSelectedImage("");
+      onClose();
+
+      window.location.reload();
+    } catch (error) {
+      console.error("Gagal membuat tweet:", error);
+      alert("Gagal membuat tweet!");
+      setIsLoading(false);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          {/* Backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+          />
+
+          {/* Modal Container */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+            transition={{ duration: 0.2 }}
+            className="relative z-10 w-full max-w-lg rounded-2xl border border-neutral-800 bg-neutral-950 p-4 text-white shadow-2xl"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-full p-2 text-neutral-400 hover:bg-neutral-800 hover:text-white transition-colors"
+                aria-label="Close"
+              >
+                <FiX size={20} />
+              </button>
+              <h2 className="text-sm font-semibold text-neutral-300">
+                New String
+              </h2>
+              <div className="w-8" />
+            </div>
+
+            {/* Form */}
+            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+              <div className="flex items-start gap-3">
+                <Avatar className="h-10 w-10 shrink-0">
+                  <Avatar.Image src={userData?.avatar_url} />
+                  <Avatar.Fallback>{userData?.username}</Avatar.Fallback>
+                </Avatar>
+
+                <div className="flex-1 flex flex-col gap-3 min-w-0">
+                  <textarea
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                    placeholder="What is happening?!"
+                    rows={4}
+                    className="w-full resize-none bg-transparent text-base text-white placeholder-neutral-500 focus:outline-none"
+                    autoFocus
+                  />
+
+                  {selectedImage && (
+                    <div className="relative rounded-xl overflow-hidden max-h-60 border border-white/10 w-full">
+                      <img
+                        src={selectedImage}
+                        alt="Preview"
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleRemoveImage}
+                        className="absolute top-2 right-2 bg-black/75 text-white p-1.5 rounded-full hover:bg-black transition-colors"
+                      >
+                        <FiX size={16} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleImageChanger}
+                  accept="image/*"
+                  className="hidden"
+                />
+              </div>
+
+              {/* Footer */}
+              <div className="flex items-center justify-between border-t border-neutral-800 pt-3">
+                <div className="flex items-center gap-2 text-sky-500">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="rounded-full p-2 hover:bg-sky-500/10 transition-colors"
+                    title="Tambah Gambar"
+                  >
+                    <FiImage size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    className="rounded-full p-2 hover:bg-sky-500/10 transition-colors"
+                  >
+                    <FiSmile size={18} />
+                  </button>
+                </div>
+                <Button
+                  type="submit"
+                  isDisabled={(!content.trim() && !selectedImage) || isLoading}
+                  className="rounded-full bg-sky-500 px-5 py-1.5 font-semibold text-white hover:bg-sky-600 disabled:opacity-50"
+                >
+                  {isLoading ? "Posting..." : "Post"}
+                </Button>
+              </div>
+            </form>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}

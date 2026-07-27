@@ -1,18 +1,25 @@
-import { FiEdit, FiDelete } from "react-icons/fi";
+import { FiEdit, FiTrash2, FiShare } from "react-icons/fi";
 
-export const contextMenuPost = [
+export interface MenuActions {
+  onEdit?: () => void;
+  onDelete?: () => void;
+  onShare?: () => void;
+}
+
+export const getContextMenuPost = (actions: MenuActions) => [
   {
     name: "Edit",
     icon: FiEdit,
-    function: () => {
-      console.log("edit");
-    },
+    function: actions.onEdit,
   },
   {
     name: "Delete",
-    icon: FiDelete,
-    function: () => {
-      console.log("Delete");
-    },
+    icon: FiTrash2,
+    function: actions.onDelete,
+  },
+  {
+    name: "Share",
+    icon: FiShare,
+    function: actions.onShare,
   },
 ];

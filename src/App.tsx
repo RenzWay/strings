@@ -1,19 +1,41 @@
 import HomePage from "./pages/Home";
 import MainLayout from "./pages/MainLayout";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useNavigate } from "react-router-dom";
 import ProfilePage from "./pages/ProfilePage";
 import DetailPage from "./pages/DetailPage";
 import ExplorePage from "./pages/ExplorePage";
+import LoginPage from "./auth/loginPage";
+import { useEffect } from "react";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "./firebase/firebase";
 
 function App() {
+  const path = [
+    { path: "/", element: <HomePage /> },
+    { path: "/profile", element: <ProfilePage /> },
+    { path: "/explore", element: <ExplorePage /> },
+    { path: "/tweet/:id", element: <DetailPage /> },
+    { path: "/login", element: <LoginPage /> },
+  ]
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      if (!currentUser) {
+        navigate("/login")
+        return
+      }
+    })
+    return unsubscribe();
+  }, [navigate])
+  
   return (
     <section>
       <MainLayout>
         <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/explore" element={<ExplorePage />} />
-          <Route path="/tweet/:id" element={<DetailPage />} />
+          {path.map((item, index) => (
+            <Route key={index} path={item.path} element={item.element} />
+          ))}
         </Routes>
       </MainLayout>
     </section>

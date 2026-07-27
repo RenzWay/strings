@@ -1,27 +1,57 @@
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { SidebarDesktop } from "../components/Sidebar-desktop";
-import { WidgetsBar } from "../components/WidgetBar";
+import { WidgetsBar, type WidgetVariant } from "../components/WidgetBar";
 import { BottomNav } from "../components/BottomNav";
 import type { MainLayoutProps } from "../interface/interface";
 
+import { FloatingActionButton } from "../components/FAB";
+
+type LayoutRouteConfig = {
+  showChrome: boolean;
+  showBottomNav: boolean;
+  widgetVariant?: WidgetVariant;
+};
+
 export default function MainLayout({ children }: MainLayoutProps) {
   const location = useLocation();
+  const navigate = useNavigate();
   const isHome = location.pathname === "/";
+
+  const routeConfig: LayoutRouteConfig = location.pathname.startsWith("/login")
+    ? { showChrome: false, showBottomNav: false }
+    : {
+      showChrome: true,
+      showBottomNav: true,
+      widgetVariant: location.pathname.startsWith("/explore")
+        ? "search"
+        : "default",
+    };
+
 
   return (
     <section className="min-h-screen bg-black text-white">
       <div className="mx-auto flex min-h-screen max-w-7xl">
-        <SidebarDesktop />
+        {routeConfig.showChrome && <SidebarDesktop />}
         <main
-          className={`min-w-0 flex-1 border-x border-default-100/50 pb-20 md:max-w-160 ${
-            isHome ? "pt-32 md:pt-0" : ""
-          }`}>
+          className={
+            routeConfig.showChrome
+              ? `min-w-0 flex-1 border-x border-default-100/50 pb-20 md:max-w-160 ${isHome ? "pt-32 md:pt-0" : ""
+              }`
+              : "flex min-h-screen min-w-0 flex-1 items-center justify-center px-6 py-10"
+          }>
           {children}
         </main>
-        <WidgetsBar />
+        {routeConfig.showChrome && (
+          <WidgetsBar variant={routeConfig.widgetVariant} />
+        )}
       </div>
-      <BottomNav />
-      {/* {isHome && <BottomNav />} */}
+      {routeConfig.showBottomNav && (
+        <>
+          <FloatingActionButton />
+          <BottomNav />
+        </>
+      )}
     </section>
   );
 }
+
