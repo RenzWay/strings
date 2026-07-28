@@ -540,17 +540,33 @@ export default class StringModel {
   /**
    * Edit isi teks Tweet
    */
-  async updateTweet(tweetId: string, newContent: string) {
+  async updateTweet(tweetId: string, newContent: string, newImageUrl?: string) {
     try {
       const tweetRef = doc(db, "tweet", tweetId);
       await updateDoc(tweetRef, {
         content: newContent,
-        is_edited: true, // Opsional: Buat penanda kalau post udah diedit
+        is_edited: true,
+        image_url: newImageUrl || "",
       });
       console.log(`Tweet ${tweetId} berhasil diperbarui.`);
       return true;
     } catch (error) {
       console.error("Gagal mengedit tweet:", error);
+      throw error;
+    }
+  }
+
+  async updateComment(commentId: string, newContent: string) {
+    try {
+      const commentRef = doc(db, "comment", commentId);
+      await updateDoc(commentRef, {
+        content: newContent,
+        is_edited: true,
+      });
+      console.log(`Komentar ${commentId} berhasil diperbarui.`);
+      return true;
+    } catch (error) {
+      console.error("Gagal mengedit komentar:", error);
       throw error;
     }
   }
@@ -576,6 +592,75 @@ export default class StringModel {
       console.log("Success update profile");
     } catch (error) {
       console.error("Failed update profile");
+    }
+  }
+
+  /**
+   * Notification and following
+   */
+
+  async checkIsFollowing(
+    followerUid: string,
+    targetUid: string,
+  ): Promise<boolean> {
+    try {
+      const q = query(
+        collection(db, "follow"),
+        where("follower_uid", "==", followerUid),
+        where("following_uid", "==", targetUid),
+      );
+      const snap = await getDocs(q);
+      return !snap.empty;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async checkIfFollowing(
+    followerUid: string,
+    followingUid: string,
+  ): Promise<boolean> {
+    try {
+      const q = query(
+        collection(db, "follow"),
+        where("follower_uid", "==", followerUid),
+        where("following_uid", "==", followingUid),
+      );
+      const snap = await getDocs(q);
+      return !snap.empty;
+    } catch (e) {
+      console.error("Gagal cek status follow:", e);
+      return false;
+    }
+  }
+
+  async toggleFollow(
+    followerUid: string,
+    followingUid: string,
+    isCurrentlyFollowing: boolean,
+  ) {
+    try {
+      if (isCurrentlyFollowing) {
+        const q = query(
+          collection(db, "follow"),
+          where("follower_uid", "==", followerUid),
+          where("following_uid", "==", followingUid),
+        );
+        const snap = await getDocs(q);
+        snap.forEach(async (d) => {
+          await deleteDoc(doc(db, "follow", d.id));
+        });
+      } else {
+        await addDoc(collection(db, "follow"), {
+          follower_uid: followerUid,
+          following_uid: followingUid,
+          createAt: new Date().toISOString(),
+        });
+      }
+      return true;
+    } catch (e) {
+      console.error("Gagal toggle follow:", e);
+      throw e;
     }
   }
 }

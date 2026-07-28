@@ -1,17 +1,29 @@
 import {
   FiArrowLeft,
   FiBookmark,
+  FiEdit,
   FiHeart,
   FiMessageCircle,
   FiMoreVertical,
+  FiShare,
+  FiTrash2,
 } from "react-icons/fi";
 import { CardString } from "../components/CardString";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { stringModel } from "../model/string-model";
 import { auth } from "../firebase/firebase";
-import { Avatar } from "@heroui/react";
+import {
+  Avatar,
+  DropdownItem,
+  DropdownMenu,
+  DropdownPopover,
+  DropdownRoot,
+  DropdownTrigger,
+  Label,
+} from "@heroui/react";
 import { formatDate } from "../utils/dateHelper";
+import AddPostModal from "./AddPost";
 
 export default function DetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -22,6 +34,14 @@ export default function DetailPage() {
 
   const [mainTweet, setMainTweet] = useState<any | null>(null);
   const [comments, setComments] = useState<any[]>([]);
+
+  const [isLiked, setIsLiked] = useState(false);
+  const [likes, setLikes] = useState(0);
+  const [isBookmarked, setIsBookmarked] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+
+  const currentUser = auth.currentUser;
+  const isOwner = currentUser && mainTweet && mainTweet.uid === currentUser.uid;
 
   useEffect(() => {
     const fetchDetailData = async () => {
@@ -34,6 +54,18 @@ export default function DetailPage() {
         ]);
         setMainTweet(tweetData);
         setComments(commentsData);
+
+        if (tweetData) {
+          setLikes(tweetData.likesCount || 0);
+          if (currentUser) {
+            const [likedStatus, bookmarkedStatus] = await Promise.all([
+              stringModel.checkIfLiked(id, currentUser.uid),
+              stringModel.checkIfBookmarked(id, currentUser.uid),
+            ]);
+            setIsLiked(likedStatus);
+            setIsBookmarked(bookmarkedStatus);
+          }
+        }
       } catch (error) {
         console.error(`error load detail: ${error}`);
       } finally {
@@ -41,13 +73,12 @@ export default function DetailPage() {
       }
     };
     fetchDetailData();
-  }, [id]);
+  }, [id, currentUser]);
 
   const handleReplySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!replyText.trim() || !id || isSubmitting) return;
 
-    const currentUser = auth.currentUser;
     if (!currentUser) {
       alert("Kamu harus masuk terlebih dahulu untuk membalas!");
       navigate("/login");
@@ -66,6 +97,96 @@ export default function DetailPage() {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleLike = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!currentUser || !id) {
+      alert("Kamu harus login dulu untuk menyukai postingan ini!");
+      return;
+    }
+
+    const nextLikedState = !isLiked;
+    setIsLiked(nextLikedState);
+    setLikes((prev) => (nextLikedState ? prev + 1 : prev - 1));
+
+    try {
+      await stringModel.toggleLike(id, currentUser.uid, isLiked);
+    } catch (error) {
+      setIsLiked(!nextLikedState);
+      setLikes((prev) => (nextLikedState ? prev - 1 : prev + 1));
+      alert("Gagal memproses like.");
+    }
+  };
+
+  const handleBookmark = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (!currentUser || !id) {
+      alert("Kamu harus login dulu untuk menyimpan postingan ini!");
+      return;
+    }
+
+    const nextBookmarkState = !isBookmarked;
+    setIsBookmarked(nextBookmarkState);
+
+    try {
+      await stringModel.toggleBookmark(id, currentUser.uid, isBookmarked);
+    } catch (error) {
+      setIsBookmarked(isBookmarked);
+      alert("Gagal memproses bookmark.");
+    }
+  };
+
+  const handleShare = async (e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (!mainTweet || !id) return;
+
+    const shareData = {
+      title: `String oleh @${mainTweet.username}`,
+      text: mainTweet.content,
+      url: `${window.location.origin}/tweet/${id}`,
+    };
+
+    if (navigator.share && navigator.canShare(shareData)) {
+      try {
+        await navigator.share(shareData);
+      } catch (err) {
+        console.log("User membatalkan share");
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(shareData.url);
+        alert("🔗 Tautan postingan berhasil disalin ke clipboard!");
+      } catch (err) {
+        alert("Gagal menyalin tautan.");
+      }
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!id) return;
+    const confirmDelete = window.confirm(
+      "Yakin ingin menghapus postingan ini?",
+    );
+    if (!confirmDelete) return;
+
+    try {
+      await stringModel.deleteTweet(id);
+      alert("Postingan berhasil dihapus!");
+      navigate("/");
+    } catch (error) {
+      alert("Gagal menghapus postingan.");
+    }
+  };
+
+  const handleEdit = async () => {
+    setIsEditModalOpen(true);
   };
 
   if (isLoading) {
@@ -109,24 +230,77 @@ export default function DetailPage() {
       <div className="p-4 border-b border-default-100/50 flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Avatar className="size-11 rounded-full shrink-0">
-              <Avatar.Image src={mainTweet.avatar} />
-              <Avatar.Fallback>
-                {mainTweet.name ? mainTweet.name[0].toUpperCase() : "U"}
-              </Avatar.Fallback>
-            </Avatar>
+            <Link
+              to={
+                mainTweet.uid === auth.currentUser?.uid
+                  ? "/profile"
+                  : `/profile/${mainTweet.uid}`
+              }
+              className="hover:opacity-80 transition-opacity shrink-0"
+            >
+              <Avatar className="size-11 rounded-full">
+                <Avatar.Image src={mainTweet.avatar} />
+                <Avatar.Fallback>
+                  {mainTweet.name ? mainTweet.name[0].toUpperCase() : "U"}
+                </Avatar.Fallback>
+              </Avatar>
+            </Link>
             <div className="flex flex-col leading-tight">
-              <span className="font-bold hover:underline cursor-pointer text-base">
+              <Link
+                to={
+                  mainTweet.uid === auth.currentUser?.uid
+                    ? "/profile"
+                    : `/profile/${mainTweet.uid}`
+                }
+                className="font-bold hover:underline cursor-pointer text-base text-white no-underline"
+              >
                 {mainTweet.name}
-              </span>
+              </Link>
               <span className="text-sm text-default-500">
                 @{mainTweet.username}
               </span>
             </div>
           </div>
-          <button className="text-default-500 hover:text-sky-500 p-2 rounded-full hover:bg-sky-500/10 transition-colors">
-            <FiMoreVertical size={18} />
-          </button>
+
+          <div onClick={(e) => e.stopPropagation()}>
+            <DropdownRoot>
+              <DropdownTrigger className="text-default-500 hover:text-sky-500 p-2 rounded-full hover:bg-sky-500/10 transition-colors">
+                <FiMoreVertical size={18} />
+              </DropdownTrigger>
+
+              <DropdownPopover placement="bottom">
+                <DropdownMenu
+                  onAction={(key) => {
+                    const actionKey = String(key);
+                    if (actionKey === "edit") handleEdit();
+                    if (actionKey === "delete") handleDelete();
+                    if (actionKey === "share") handleShare();
+                  }}
+                >
+                  {isOwner && (
+                    <DropdownItem id="edit" key="edit">
+                      <FiEdit size={18} />
+                      <Label>Edit</Label>
+                    </DropdownItem>
+                  )}
+                  {isOwner && (
+                    <DropdownItem
+                      id="delete"
+                      key="delete"
+                      className="text-red-500"
+                    >
+                      <FiTrash2 size={18} />
+                      <Label>Delete</Label>
+                    </DropdownItem>
+                  )}
+                  <DropdownItem id="share" key="share">
+                    <FiShare size={18} />
+                    <Label>Share</Label>
+                  </DropdownItem>
+                </DropdownMenu>
+              </DropdownPopover>
+            </DropdownRoot>
+          </div>
         </div>
 
         {/* Isi Teks Tweet Utama */}
@@ -156,14 +330,29 @@ export default function DetailPage() {
             <span className="font-bold text-white">{comments.length}</span>
           </div>
 
-          <div className="flex items-center gap-2 hover:text-pink-600 cursor-pointer transition-colors">
-            <FiHeart size={18} />
-            <span className="font-bold text-white">{mainTweet.likesCount}</span>
-          </div>
+          <button
+            onClick={handleLike}
+            className={`flex items-center gap-2 transition-colors border-none bg-transparent cursor-pointer ${
+              isLiked ? "text-pink-600" : "hover:text-pink-600 text-default-500"
+            }`}
+          >
+            <FiHeart size={18} fill={isLiked ? "currentColor" : "none"} />
+            <span className="font-bold">{likes}</span>
+          </button>
 
-          <div className="flex items-center gap-2 hover:text-yellow-500 cursor-pointer transition-colors">
-            <FiBookmark size={18} />
-          </div>
+          <button
+            onClick={handleBookmark}
+            className={`flex items-center gap-2 transition-colors border-none bg-transparent cursor-pointer ${
+              isBookmarked
+                ? "text-yellow-500"
+                : "text-default-500 hover:text-yellow-500"
+            }`}
+          >
+            <FiBookmark
+              size={18}
+              fill={isBookmarked ? "currentColor" : "none"}
+            />
+          </button>
         </div>
       </div>
 
@@ -173,11 +362,11 @@ export default function DetailPage() {
         className="p-4 flex gap-3 border-b border-default-100/50 items-center bg-default-950/40"
       >
         <Avatar className="size-10 rounded-full shrink-0">
-          <Avatar.Image src={auth.currentUser?.photoURL || ""} />
+          <Avatar.Image src={mainTweet.avatar || ""} />
           <Avatar.Fallback>
             {auth.currentUser?.displayName
               ? auth.currentUser.displayName[0].toUpperCase()
-              : "S"}
+              : "none"}
           </Avatar.Fallback>
         </Avatar>
         <input
@@ -223,6 +412,21 @@ export default function DetailPage() {
           </div>
         )}
       </div>
+
+      <AddPostModal
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          if (id) {
+            stringModel
+              .getTweetById(id)
+              .then((updated) => setMainTweet(updated));
+          }
+        }}
+        editPostId={id}
+        initialContent={mainTweet?.content}
+        initialImage={mainTweet?.image_url}
+      />
     </section>
   );
 }

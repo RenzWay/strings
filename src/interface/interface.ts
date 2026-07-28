@@ -89,7 +89,17 @@ export interface EditProfileModalProps {
   };
 }
 
+export interface HeaderProfileProps {
+  name?: string;
+  postCount?: number;
+  isLoading?: boolean;
+}
+
 export interface AddPostModalProps {
   isOpen: boolean;
   onClose: () => void;
+  editPostId?: string | null;
+  initialContent?: string;
+  initialImage?: string;
+  isComment?: boolean;
 }

@@ -48,7 +48,7 @@ export function FloatingActionButton({
     <>
       <button
         onClick={handleClick}
-        className={`fixed bottom-20 md:bottom-6 right-4 md:right-6 z-[60] flex items-center justify-center font-medium shadow-md transition-all duration-200 ease-in-out active:scale-95 active:shadow-sm ${variantStyles[variant]} ${sizeStyles[size]}`}
+        className={`fixed sm:hidden bottom-20 md:bottom-6 right-4 md:right-6 z-60 flex items-center justify-center font-medium shadow-md transition-all duration-200 ease-in-out active:scale-95 active:shadow-sm ${variantStyles[variant]} ${sizeStyles[size]}`}
         aria-label={label || "Floating action button"}
       >
         <MdAdd size={iconSizes[size]} />

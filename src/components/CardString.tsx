@@ -1,9 +1,6 @@
-import type {
-  CardStringProps,
-  ExtendedCardProps,
-} from "../interface/interface";
-import { useEffect, useState, type Key } from "react";
-import { useNavigate } from "react-router-dom";
+import type { ExtendedCardProps } from "../interface/interface";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Avatar,
   DropdownRoot,
@@ -16,11 +13,11 @@ import {
 import { IoIosMore } from "react-icons/io";
 import { RiMessage3Line } from "react-icons/ri";
 import { LuHeart } from "react-icons/lu";
-import { PiBookmarkSimple } from "react-icons/pi";
-import { FiEdit, FiTrash2, FiShare } from "react-icons/fi";
+import { FiEdit, FiTrash2, FiShare, FiBookmark } from "react-icons/fi";
 import { auth } from "../firebase/firebase";
 import { formatDate } from "../utils/dateHelper";
 import { stringModel } from "../model/string-model";
+import AddPostModal from "../pages/AddPost";
 
 export function CardString({
   id,
@@ -41,6 +38,7 @@ export function CardString({
   const [likes, setLikes] = useState(likesCount);
   const [isBookmarked, setIsBookmarked] = useState(isBookmark);
   const [comments, setComments] = useState(commentCount);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   const currentUser = auth.currentUser;
   const isOwner = currentUser && postUid === currentUser.uid;
@@ -72,20 +70,17 @@ export function CardString({
       return;
     }
 
-    // Optimistic UI update (ubah tampilan dulu biar terasa instan tanpa delay loading)
     const nextLikedState = !isLiked;
     setIsLiked(nextLikedState);
     setLikes((prev) => (nextLikedState ? prev + 1 : prev - 1));
 
     try {
-      // Jalankan proses update DB di background
       await stringModel.toggleLike(id, currentUser.uid, isLiked);
     } catch (error) {
       setIsLiked(!nextLikedState);
       setLikes((prev) => (nextLikedState ? prev - 1 : prev + 1));
       alert("Gagal memproses like.");
     }
-    // TODO: Di sini nanti kamu panggil fungsi update data ke Firebase Firestore
   };
 
   const handleBookmark = async (e: React.MouseEvent) => {
@@ -97,7 +92,6 @@ export function CardString({
       return;
     }
 
-    // Optimistic UI update
     const nextBookmarkState = !isBookmarked;
     setIsBookmarked(nextBookmarkState);
 
@@ -169,139 +163,157 @@ export function CardString({
   };
 
   const handleEdit = async () => {
-    const updatedText = window.prompt("Edit postinganmu:", content);
-    if (
-      updatedText === null ||
-      updatedText.trim() === "" ||
-      updatedText === content
-    )
-      return;
-
-    try {
-      await stringModel.updateTweet(id, updatedText);
-      alert("Postingan berhasil diperbarui!");
-      window.location.reload();
-    } catch (error) {
-      alert("Gagal mengedit postingan.");
-    }
+    setIsEditModalOpen(true);
   };
 
-  return (
-    <article
-      onClick={handleGoToDetail}
-      className=" border-b-2 border-white/20 bg-default-950/80"
-    >
-      <div className="flex items-start gap-4 p-4">
-        <div className="shrink-0">
-          <Avatar>
-            <Avatar.Image alt={name} src={avatar} />
-            <Avatar.Fallback>{name[0].toUpperCase()}</Avatar.Fallback>
-          </Avatar>
-        </div>
+  const profileTarget = postUid
+    ? currentUser && postUid === currentUser.uid
+      ? "/profile"
+      : `/profile/${postUid}`
+    : "/profile";
 
-        <section className="flex-1">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1 text-sm md:text-base">
-                <span className="font-semibold text-default-100 hover:underline cursor-pointer">
-                  {name}
-                </span>
-                <span className="text-default-500">@{username}</span>
-                <span className="text-default-500">·</span>
-                <span className="text-default-500">{formatDate(createAt)}</span>
+  return (
+    <>
+      <article
+        onClick={handleGoToDetail}
+        className=" border-b-2 border-white/20 bg-default-950/80 cursor-pointer"
+      >
+        <div className="flex items-start gap-4 p-4">
+          <Link
+            to={profileTarget}
+            onClick={(e) => e.stopPropagation()}
+            className="shrink-0 hover:opacity-80 transition-opacity"
+          >
+            <Avatar>
+              <Avatar.Image alt={name} src={avatar} />
+              <Avatar.Fallback>
+                {name ? name[0].toUpperCase() : "U"}
+              </Avatar.Fallback>
+            </Avatar>
+          </Link>
+
+          <section className="flex-1">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <Link
+                  to={profileTarget}
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex flex-wrap items-center gap-1 no-underline text-white text-sm md:text-base"
+                >
+                  <span className="font-semibold text-default-100 hover:underline cursor-pointer">
+                    {name}
+                  </span>
+                  <span className="text-default-500">@{username}</span>
+                  <span className="text-default-500">·</span>
+                  <span className="text-default-500">
+                    {formatDate(createAt)}
+                  </span>
+                </Link>
+              </div>
+
+              <div onClick={(e) => e.stopPropagation()}>
+                <DropdownRoot>
+                  <DropdownTrigger className="text-default-500 hover:text-sky-500 p-0 rounded-full hover:bg-sky-500/10 transition-colors">
+                    <IoIosMore size={18} />
+                  </DropdownTrigger>
+
+                  <DropdownPopover placement="bottom">
+                    <DropdownMenu
+                      onAction={(key) => {
+                        const actionKey = String(key);
+                        if (actionKey === "edit") handleEdit();
+                        if (actionKey === "delete") handleDelete();
+                        if (actionKey === "share") handleShare();
+                      }}
+                    >
+                      {isOwner && (
+                        <DropdownItem id="edit" key="edit">
+                          <FiEdit size={18} />
+                          <Label>Edit</Label>
+                        </DropdownItem>
+                      )}
+                      {isOwner && (
+                        <DropdownItem
+                          id="delete"
+                          key="delete"
+                          className="text-red-500"
+                        >
+                          <FiTrash2 size={18} />
+                          <Label>Delete</Label>
+                        </DropdownItem>
+                      )}
+                      <DropdownItem id="share" key="share">
+                        <FiShare size={18} />
+                        <Label>Share</Label>
+                      </DropdownItem>
+                    </DropdownMenu>
+                  </DropdownPopover>
+                </DropdownRoot>
               </div>
             </div>
 
-            <div onClick={(e) => e.stopPropagation()}>
-              <DropdownRoot>
-                <DropdownTrigger className="text-default-500 hover:text-sky-500 p-0 rounded-full hover:bg-sky-500/10 transition-colors">
-                  <IoIosMore size={18} />
-                </DropdownTrigger>
-
-                <DropdownPopover placement="bottom">
-                  <DropdownMenu
-                    onAction={(key) => {
-                      if (key === "edit") handleEdit();
-                      if (key === "delete") handleDelete();
-                      if (key === "share") handleShare();
-                    }}
-                  >
-                    {isOwner && (
-                      <DropdownItem key="edit" onClick={handleEdit}>
-                        <FiEdit size={18} />
-                        <Label>Edit</Label>
-                      </DropdownItem>
-                    )}
-                    {isOwner && (
-                      <DropdownItem
-                        key="delete"
-                        onClick={handleDelete}
-                        className="text-red-500"
-                      >
-                        <FiTrash2 size={18} />
-                        <Label>Delete</Label>
-                      </DropdownItem>
-                    )}
-                    <DropdownItem key="share" onClick={handleShare}>
-                      <FiShare size={18} />
-                      <Label>Share</Label>
-                    </DropdownItem>
-                  </DropdownMenu>
-                </DropdownPopover>
-              </DropdownRoot>
+            <div className="mt-3 text-[15px] md:text-base leading-relaxed text-default-100 whitespace-pre-line">
+              {content}
             </div>
-          </div>
 
-          <div className="mt-3 text-[15px] md:text-base leading-relaxed text-default-100 whitespace-pre-line">
-            {content}
-          </div>
+            {imageUrl && (
+              <div className="mt-3 rounded-2xl overflow-hidden border border-white/10 max-h-96">
+                <img
+                  src={imageUrl}
+                  alt="Post media"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
 
-          {imageUrl && (
-            <div className="mt-3 rounded-2xl overflow-hidden border border-white/10 max-h-96">
-              <img
-                src={imageUrl}
-                alt="Post media"
-                className="w-full h-full object-cover"
-              />
+            <div className="mt-4 flex items-center justify-between text-default-500 text-sm">
+              <button
+                onClick={handleComment}
+                className="flex items-center gap-2 hover:text-sky-500 transition-colors"
+              >
+                <RiMessage3Line size={18} />
+                <span>{comments}</span>
+              </button>
+
+              <button
+                onClick={handleLike}
+                className={`flex items-center gap-2 transition-colors ${
+                  isLiked ? "text-pink-600" : "hover:text-pink-600"
+                }`}
+              >
+                <LuHeart
+                  fill={`${isLiked ? "currentColor" : "none"}`}
+                  size={18}
+                />
+                <span>{likes}</span>
+              </button>
+
+              <button
+                onClick={handleBookmark}
+                className={`flex items-center gap-2 transition-colors ${
+                  isBookmarked
+                    ? "text-yellow-500"
+                    : "text-default-500 hover:text-yellow-500"
+                }`}
+              >
+                <FiBookmark
+                  size={18}
+                  fill={isBookmarked ? "currentColor" : "none"}
+                />
+              </button>
             </div>
-          )}
+          </section>
+        </div>
+      </article>
 
-          <div className="mt-4 flex items-center justify-between text-default-500 text-sm">
-            <button
-              onClick={handleComment}
-              className="flex items-center gap-2 hover:text-sky-500 transition-colors"
-            >
-              <RiMessage3Line size={18} />
-              <span>{comments}</span>
-            </button>
-
-            <button
-              onClick={handleLike}
-              className={`flex items-center gap-2 transition-colors ${
-                isLiked ? "text-pink-600" : "hover:text-pink-600"
-              }`}
-            >
-              <LuHeart size={18} />
-              <span>{likes}</span>
-            </button>
-
-            <button
-              onClick={handleBookmark}
-              className={`flex items-center gap-2 transition-colors ${
-                isBookmarked
-                  ? "text-yellow-500"
-                  : "text-default-500 hover:text-yellow-500"
-              }`}
-            >
-              <PiBookmarkSimple
-                size={18}
-                // stroke={isBookmarked ? "currentColor" : "currentColor"}
-                fill={isBookmarked ? "currentColor" : "white"}
-              />
-            </button>
-          </div>
-        </section>
-      </div>
-    </article>
+      <AddPostModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        editPostId={id}
+        initialContent={content}
+        initialImage={imageUrl}
+        isComment={isComment}
+      />
+    </>
   );
 }

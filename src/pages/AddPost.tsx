@@ -10,22 +10,41 @@ import { auth } from "../firebase/firebase";
 import { stringModel } from "../model/string-model";
 import { compressImageToBase64 } from "../utils/imageHelper";
 
-export default function AddPostModal({ isOpen, onClose }: AddPostModalProps) {
+export default function AddPostModal({
+  isOpen,
+  onClose,
+  editPostId,
+  initialContent = "",
+  initialImage = "",
+  isComment = false,
+}: AddPostModalProps) {
   const [content, setContent] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string>("");
   const [userData, setUserData] = useState<UserProfileData | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const isEditMode = Boolean(editPostId);
+
   useEffect(() => {
-    if (isOpen && auth.currentUser) {
-      stringModel
-        .getCurrentUserProfile(auth.currentUser.uid)
-        .then((profile) => {
-          if (profile) setUserData(profile as UserProfileData);
-        });
+    if (isOpen) {
+      if (isEditMode) {
+        setContent(initialContent);
+        setSelectedImage(initialImage);
+      } else {
+        setContent("");
+        setSelectedImage("");
+      }
+
+      if (auth.currentUser) {
+        stringModel
+          .getCurrentUserProfile(auth.currentUser.uid)
+          .then((profile) => {
+            if (profile) setUserData(profile as UserProfileData);
+          });
+      }
     }
-  }, [isOpen]);
+  }, [isOpen, editPostId, initialContent, initialImage]);
 
   const handleImageChanger = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -55,7 +74,17 @@ export default function AddPostModal({ isOpen, onClose }: AddPostModalProps) {
 
     try {
       setIsLoading(true);
-      await stringModel.createTweet(currentUser.uid, content, selectedImage);
+
+      if (isEditMode && editPostId) {
+        if (isComment) {
+          await stringModel.updateComment(editPostId, content);
+        } else {
+          await stringModel.updateTweet(editPostId, content, selectedImage);
+        }
+      } else {
+        await stringModel.createTweet(currentUser.uid, content, selectedImage);
+      }
+
       setContent("");
       setSelectedImage("");
       onClose();
@@ -70,11 +99,10 @@ export default function AddPostModal({ isOpen, onClose }: AddPostModalProps) {
     }
   };
 
-  return (
+return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          {/* Backdrop */}
+        <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -83,7 +111,6 @@ export default function AddPostModal({ isOpen, onClose }: AddPostModalProps) {
             className="fixed inset-0 bg-black/60 backdrop-blur-sm"
           />
 
-          {/* Modal Container */}
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -102,7 +129,7 @@ export default function AddPostModal({ isOpen, onClose }: AddPostModalProps) {
                 <FiX size={20} />
               </button>
               <h2 className="text-sm font-semibold text-neutral-300">
-                New String
+                {isEditMode ? "Edit String" : "New String"}
               </h2>
               <div className="w-8" />
             </div>
@@ -136,6 +163,7 @@ export default function AddPostModal({ isOpen, onClose }: AddPostModalProps) {
                         type="button"
                         onClick={handleRemoveImage}
                         className="absolute top-2 right-2 bg-black/75 text-white p-1.5 rounded-full hover:bg-black transition-colors"
+                        title="Hapus Gambar"
                       >
                         <FiX size={16} />
                       </button>
@@ -159,7 +187,7 @@ export default function AddPostModal({ isOpen, onClose }: AddPostModalProps) {
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     className="rounded-full p-2 hover:bg-sky-500/10 transition-colors"
-                    title="Tambah Gambar"
+                    title="Tambah / Ganti Gambar"
                   >
                     <FiImage size={18} />
                   </button>
@@ -175,7 +203,7 @@ export default function AddPostModal({ isOpen, onClose }: AddPostModalProps) {
                   isDisabled={(!content.trim() && !selectedImage) || isLoading}
                   className="rounded-full bg-sky-500 px-5 py-1.5 font-semibold text-white hover:bg-sky-600 disabled:opacity-50"
                 >
-                  {isLoading ? "Posting..." : "Post"}
+                  {isLoading ? (isEditMode ? "Saving..." : "Posting...") : (isEditMode ? "Save" : "Post")}
                 </Button>
               </div>
             </form>

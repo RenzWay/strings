@@ -5,6 +5,7 @@ import { BottomNav } from "../components/BottomNav";
 import type { MainLayoutProps } from "../interface/interface";
 
 import { FloatingActionButton } from "../components/FAB";
+import { useFollowNotification } from "../utils/notification/Notification";
 
 type LayoutRouteConfig = {
   showChrome: boolean;
@@ -17,16 +18,17 @@ export default function MainLayout({ children }: MainLayoutProps) {
   const navigate = useNavigate();
   const isHome = location.pathname === "/";
 
+  useFollowNotification();
+
   const routeConfig: LayoutRouteConfig = location.pathname.startsWith("/login")
     ? { showChrome: false, showBottomNav: false }
     : {
-      showChrome: true,
-      showBottomNav: true,
-      widgetVariant: location.pathname.startsWith("/explore")
-        ? "search"
-        : "default",
-    };
-
+        showChrome: true,
+        showBottomNav: true,
+        widgetVariant: location.pathname.startsWith("/explore")
+          ? "search"
+          : "default",
+      };
 
   return (
     <section className="min-h-screen bg-black text-white">
@@ -35,10 +37,12 @@ export default function MainLayout({ children }: MainLayoutProps) {
         <main
           className={
             routeConfig.showChrome
-              ? `min-w-0 flex-1 border-x border-default-100/50 pb-20 md:max-w-160 ${isHome ? "pt-32 md:pt-0" : ""
-              }`
+              ? `min-w-0 flex-1 border-x border-default-100/50 pb-20 md:max-w-160 ${
+                  isHome ? "pt-32 md:pt-0" : ""
+                }`
               : "flex min-h-screen min-w-0 flex-1 items-center justify-center px-6 py-10"
-          }>
+          }
+        >
           {children}
         </main>
         {routeConfig.showChrome && (
@@ -54,4 +58,3 @@ export default function MainLayout({ children }: MainLayoutProps) {
     </section>
   );
 }
-

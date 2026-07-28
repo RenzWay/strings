@@ -1,8 +1,9 @@
 import { HeaderProfile } from "../components/header-desktop-other";
 import { CardString } from "../components/CardString";
 import { Avatar } from "@heroui/react";
-import { FiCalendar } from "react-icons/fi";
+import { FiCalendar, FiPlus } from "react-icons/fi";
 import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
 import { stringModel } from "../model/string-model";
 import type { UserProfileData } from "../interface/interface";
 import { auth } from "../firebase/firebase";
@@ -12,18 +13,26 @@ import { ProfileSkeleton } from "../components/ProfileSkeleton";
 import { EditProfileModal } from "./EditProfile";
 
 export default function ProfilePage() {
+  const { uid } = useParams<{ uid?: string }>();
   const [pager, setPager] = useState("strings");
   const [userData, setUserData] = useState<UserProfileData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [followingCount, setFollowingCount] = useState(0);
   const [followersCount, setFollowersCount] = useState(0);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [isFollowLoading, setIsFollowLoading] = useState(false);
   const [userTweets, setUserTweets] = useState<any[]>([]);
   const [isEditProfileModalOpen, setIsEditProfileModalOpen] = useState(false);
 
+  const currentUser = auth.currentUser;
+  const targetUid = uid || currentUser?.uid;
+  const isOwner = currentUser && currentUser.uid === targetUid;
+
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+    const fetchProfile = async (currentAuthUser: any) => {
+      const activeUid = uid || currentAuthUser?.uid;
       setIsLoading(true);
-      if (!currentUser) {
+      if (!activeUid) {
         setIsLoading(false);
         setUserData(null);
         setUserTweets([]);
@@ -32,27 +41,64 @@ export default function ProfilePage() {
 
       try {
         const [profile, following, followers, tweets] = await Promise.all([
-          stringModel.getCurrentUserProfile(currentUser.uid),
-          stringModel.getFollowingCount(currentUser.uid),
-          stringModel.getFollowersCount(currentUser.uid),
-          stringModel.getUserTweet(currentUser.uid),
+          stringModel.getCurrentUserProfile(activeUid),
+          stringModel.getFollowingCount(activeUid),
+          stringModel.getFollowersCount(activeUid),
+          stringModel.getUserTweet(activeUid),
         ]);
 
         if (profile) {
           setUserData(profile as UserProfileData);
+        } else {
+          setUserData(null);
         }
         setFollowingCount(following);
         setFollowersCount(followers);
         setUserTweets(tweets);
+
+        if (currentAuthUser && currentAuthUser.uid !== activeUid) {
+          const followStatus = await stringModel.checkIfFollowing(
+            currentAuthUser.uid,
+            activeUid,
+          );
+          setIsFollowing(followStatus);
+        }
       } catch (error) {
         console.error("Gagal mengambil data user:", error);
       } finally {
         setIsLoading(false);
       }
+    };
+
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      fetchProfile(currentUser);
     });
 
     return unsubscribe;
-  }, []);
+  }, [uid]);
+
+  const handleToggleFollow = async () => {
+    if (!currentUser) {
+      alert("Kamu harus login dulu buat follow!");
+      return;
+    }
+    if (!targetUid || isFollowLoading) return;
+
+    const nextState = !isFollowing;
+    setIsFollowing(nextState);
+    setFollowersCount((prev) => (nextState ? prev + 1 : prev - 1));
+
+    try {
+      setIsFollowLoading(true);
+      await stringModel.toggleFollow(currentUser.uid, targetUid, isFollowing);
+    } catch (error) {
+      setIsFollowing(!nextState);
+      setFollowersCount((prev) => (nextState ? prev - 1 : prev + 1));
+      alert("Gagal memproses follow.");
+    } finally {
+      setIsFollowLoading(false);
+    }
+  };
 
   if (isLoading) {
     return <ProfileSkeleton />;
@@ -60,7 +106,7 @@ export default function ProfilePage() {
 
   return (
     <section className="">
-      <HeaderProfile />
+      <HeaderProfile name={userData?.name} postCount={userTweets.length} />
       <EditProfileModal
         isOpen={isEditProfileModalOpen}
         onClose={() => setIsEditProfileModalOpen(false)}
@@ -87,12 +133,32 @@ export default function ProfilePage() {
         </div>
       </div>
       <div className="flex justify-end p-3 h-14">
-        <button
-          onClick={() => setIsEditProfileModalOpen(true)}
-          className="border border-default-200 hover:bg-default-100/30 px-4 py-1.5 rounded-full text-sm font-bold transition-colors"
-        >
-          Edit profile
-        </button>
+        {isOwner ? (
+          <button
+            onClick={() => setIsEditProfileModalOpen(true)}
+            className="border border-default-200 hover:bg-default-100/30 px-4 py-1.5 rounded-full text-sm font-bold transition-colors"
+          >
+            Edit profile
+          </button>
+        ) : (
+          <button
+            onClick={handleToggleFollow}
+            disabled={isFollowLoading}
+            className={`px-4 py-1.5 rounded-full flex items-center gap-1 font-bold text-sm transition-all ${
+              isFollowing
+                ? "border border-white/30 text-white hover:bg-red-500/20 hover:text-red-500 hover:border-red-500"
+                : "bg-white text-black hover:bg-gray-200"
+            }`}
+          >
+            {isFollowing ? (
+              "Following"
+            ) : (
+              <>
+                <FiPlus size={18} /> Follow
+              </>
+            )}
+          </button>
+        )}
       </div>
 
       {/* Info Teks Profil (Nama, Username, Bio) */}
@@ -150,12 +216,14 @@ export default function ProfilePage() {
         >
           Replies
         </button>
-        <button
-          onClick={() => setPager("bookmarks")}
-          className={`flex-1 text-center py-3.5 text-[15px] text-default-500 ${pager == "bookmarks" ? "border-b-3 border-sky-500 font-bold" : "font-normal border-none"} hover:text-white transition-colors`}
-        >
-          Bookmarks
-        </button>
+        {isOwner && (
+          <button
+            onClick={() => setPager("bookmarks")}
+            className={`flex-1 text-center py-3.5 text-[15px] text-default-500 ${pager == "bookmarks" ? "border-b-3 border-sky-500 font-bold" : "font-normal border-none"} hover:text-white transition-colors`}
+          >
+            Bookmarks
+          </button>
+        )}
       </div>
 
       {/* =========================================================
