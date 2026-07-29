@@ -18,6 +18,7 @@ import { auth } from "../firebase/firebase";
 import { formatDate } from "../utils/dateHelper";
 import { stringModel } from "../model/string-model";
 import AddPostModal from "../pages/AddPost";
+import { ImageModal } from "./ImageModal";
 
 export function CardString({
   id,
@@ -39,6 +40,7 @@ export function CardString({
   const [isBookmarked, setIsBookmarked] = useState(isBookmark);
   const [comments, setComments] = useState(commentCount);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isOpenImg, setIsOpenImg] = useState(false);
 
   const currentUser = auth.currentUser;
   const isOwner = currentUser && postUid === currentUser.uid;
@@ -257,7 +259,14 @@ export function CardString({
             </div>
 
             {imageUrl && (
-              <div className="mt-3 rounded-2xl overflow-hidden border border-white/10 max-h-96">
+              <div
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsOpenImg(true);
+                }}
+                className="mt-3 rounded-2xl overflow-hidden border border-white/10 max-h-96"
+              >
                 <img
                   src={imageUrl}
                   alt="Post media"
@@ -306,6 +315,11 @@ export function CardString({
         </div>
       </article>
 
+      <ImageModal
+        open={isOpenImg}
+        imageUrl={imageUrl}
+        onClose={() => setIsOpenImg(false)}
+      />
       <AddPostModal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}

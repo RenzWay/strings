@@ -24,10 +24,13 @@ import {
 } from "@heroui/react";
 import { formatDate } from "../utils/dateHelper";
 import AddPostModal from "./AddPost";
+import { useAuth } from "../auth/AuthContext";
+import { ImageModal } from "../components/ImageModal";
 
 export default function DetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user: currentUserData } = useAuth();
   const [replyText, setReplyText] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -39,9 +42,22 @@ export default function DetailPage() {
   const [likes, setLikes] = useState(0);
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isOpenImg, setIsOpenImg] = useState(false);
 
   const currentUser = auth.currentUser;
   const isOwner = currentUser && mainTweet && mainTweet.uid === currentUser.uid;
+
+  const commentUserAvatar =
+    (currentUserData as any)?.avatar_url ||
+    (currentUserData as any)?.photoURL ||
+    currentUser?.photoURL ||
+    "";
+  const commentUserName =
+    (currentUserData as any)?.name ||
+    (currentUserData as any)?.displayName ||
+    currentUser?.displayName ||
+    "User";
+  const commentUserFallback = commentUserName[0]?.toUpperCase() || "U";
 
   useEffect(() => {
     const fetchDetailData = async () => {
@@ -309,7 +325,10 @@ export default function DetailPage() {
         </p>
 
         {mainTweet.image_url && (
-          <div className="mt-2 rounded-2xl overflow-hidden border border-white/10 max-h-96">
+          <div
+            onClick={() => setIsOpenImg(true)}
+            className="mt-2 rounded-2xl overflow-hidden border border-white/10 max-h-96"
+          >
             <img
               src={mainTweet.image_url}
               alt="Post media"
@@ -362,12 +381,8 @@ export default function DetailPage() {
         className="p-4 flex gap-3 border-b border-default-100/50 items-center bg-default-950/40"
       >
         <Avatar className="size-10 rounded-full shrink-0">
-          <Avatar.Image src={mainTweet.avatar || ""} />
-          <Avatar.Fallback>
-            {auth.currentUser?.displayName
-              ? auth.currentUser.displayName[0].toUpperCase()
-              : "none"}
-          </Avatar.Fallback>
+          <Avatar.Image src={commentUserAvatar} />
+          <Avatar.Fallback>{commentUserFallback}</Avatar.Fallback>
         </Avatar>
         <input
           type="text"
@@ -413,6 +428,11 @@ export default function DetailPage() {
         )}
       </div>
 
+      <ImageModal
+        open={isOpenImg}
+        onClose={() => setIsOpenImg(false)}
+        imageUrl={mainTweet?.image_url}
+      />
       <AddPostModal
         isOpen={isEditModalOpen}
         onClose={() => {

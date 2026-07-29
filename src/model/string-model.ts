@@ -178,12 +178,28 @@ export default class StringModel {
 
   async createTweet(uid: string, content: string, imageUrl: string = "") {
     try {
+      const currentUser = auth.currentUser;
+      const isAnonymous = currentUser?.isAnonymous || false;
+      if (isAnonymous) {
+        const guestPostCount = await this.getUserPostCount(uid);
+        if (guestPostCount >= 3) {
+          throw new Error("GUEST_LIMIT_REACHED");
+        }
+      }
+
+      const now = new Date();
+      const expiresAt = isAnonymous
+        ? new Date(now.getTime() + 24 + 60 * 60 * 1000).toISOString()
+        : null;
+
       const docRef = await addDoc(collection(db, "tweet"), {
         uid: uid,
         content: content,
         image_url: imageUrl,
         likes_count: 0,
-        createAt: new Date().toISOString(),
+        is_guest_post: isAnonymous,
+        expires_at: expiresAt,
+        createAt: now.toISOString(),
       });
       console.log(`String created: ${docRef.id}`);
       return docRef.id;
@@ -197,9 +213,19 @@ export default class StringModel {
     try {
       const q = query(collection(db, "tweet"));
       const querySnapshot = await getDocs(q);
+      const now = new Date().toISOString();
+
+      const validDocs = querySnapshot.docs.filter((doc) => {
+        const data = doc.data();
+
+        if (data.is_guest_post && data.expires_at && data.expires_at < now) {
+          return false;
+        }
+        return true;
+      });
 
       const tweetsWithUser = await Promise.all(
-        querySnapshot.docs.map(async (doc) => {
+        validDocs.map(async (doc) => {
           const tweetData = doc.data();
           const userProfile = await this.getCurrentUserProfile(tweetData.uid);
 

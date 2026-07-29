@@ -1,16 +1,19 @@
 import HomePage from "./pages/Home";
 import MainLayout from "./pages/MainLayout";
-import { Route, Routes, useNavigate } from "react-router-dom";
+import { Route, Routes, useNavigate, useLocation } from "react-router-dom";
 import ProfilePage from "./pages/ProfilePage";
 import DetailPage from "./pages/DetailPage";
 import ExplorePage from "./pages/ExplorePage";
 import LoginPage from "./auth/loginPage";
 import { useEffect } from "react";
-import { onAuthStateChanged } from "firebase/auth";
-import { auth } from "./firebase/firebase";
 import { requestNotificationPermission } from "./utils/notification/requestNotification";
+import { useAuth } from "./auth/AuthContext";
 
 function App() {
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const path = [
     { path: "/", element: <HomePage /> },
     { path: "/profile", element: <ProfilePage /> },
@@ -19,21 +22,33 @@ function App() {
     { path: "/tweet/:id", element: <DetailPage /> },
     { path: "/login", element: <LoginPage /> },
   ];
-  const navigate = useNavigate();
 
   useEffect(() => {
     requestNotificationPermission();
-  });
+  }, []);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      if (!currentUser) {
-        navigate("/login");
-        return;
-      }
-    });
-    return unsubscribe();
-  }, [navigate]);
+    if (loading) return;
+
+    const isLoginPage = location.pathname === "/login";
+
+    if (!user && !isLoginPage) {
+      navigate("/login", { replace: true });
+    } else if (user && isLoginPage) {
+      navigate("/", { replace: true });
+    }
+  }, [user, loading, location.pathname, navigate]);
+
+  if (loading) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-black text-white">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
+          <p className="text-sm font-medium text-zinc-400">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <section>
@@ -49,3 +64,4 @@ function App() {
 }
 
 export default App;
+

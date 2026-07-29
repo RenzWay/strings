@@ -17,10 +17,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (currentUser) {
+        setUser(currentUser);
         const profileData = await stringModel.getCurrentUserProfile(
           currentUser.uid
         );
-        setUser(profileData);
+        if (profileData) {
+          setUser(profileData);
+        }
       } else {
         setUser(null);
       }

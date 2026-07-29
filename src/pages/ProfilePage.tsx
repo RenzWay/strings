@@ -210,12 +210,12 @@ export default function ProfilePage() {
         >
           Strings
         </button>
-        <button
+        {/* <button
           onClick={() => setPager("replies")}
           className={`flex-1 text-center py-3.5 text-[15px] text-default-500 ${pager == "replies" ? "border-b-3 border-sky-500 font-bold" : "font-normal border-none"} hover:text-white transition-colors`}
         >
           Replies
-        </button>
+        </button> */}
         {isOwner && (
           <button
             onClick={() => setPager("bookmarks")}

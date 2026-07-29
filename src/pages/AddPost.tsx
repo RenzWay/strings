@@ -91,15 +91,21 @@ export default function AddPostModal({
 
       window.location.reload();
     } catch (error) {
-      console.error("Gagal membuat tweet:", error);
-      alert("Gagal membuat tweet!");
+      if (error.message == "GUEST_LIMIT_REACHED") {
+        alert(
+          "The post limit for guest accounts has been reached. Please log in to post more.",
+        );
+      } else {
+        console.error("Failed to post:", error);
+        alert("Failed to post!");
+      }
       setIsLoading(false);
     } finally {
       setIsLoading(false);
     }
   };
 
-return (
+  return (
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
@@ -203,7 +209,13 @@ return (
                   isDisabled={(!content.trim() && !selectedImage) || isLoading}
                   className="rounded-full bg-sky-500 px-5 py-1.5 font-semibold text-white hover:bg-sky-600 disabled:opacity-50"
                 >
-                  {isLoading ? (isEditMode ? "Saving..." : "Posting...") : (isEditMode ? "Save" : "Post")}
+                  {isLoading
+                    ? isEditMode
+                      ? "Saving..."
+                      : "Posting..."
+                    : isEditMode
+                      ? "Save"
+                      : "Post"}
                 </Button>
               </div>
             </form>
