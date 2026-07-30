@@ -37,12 +37,13 @@ export default class StringModel {
       } catch (popupError: any) {
         console.warn(
           "signInWithPopup failed, falling back to signInWithRedirect:",
-          popupError
+          popupError,
         );
         if (
           popupError?.code === "auth/popup-blocked" ||
           popupError?.code === "auth/cancelled-popup-request" ||
-          popupError?.code === "auth/operation-not-supported-in-this-environment"
+          popupError?.code ===
+            "auth/operation-not-supported-in-this-environment"
         ) {
           await signInWithRedirect(auth, provider);
           return;
@@ -168,8 +169,15 @@ export default class StringModel {
 
   async logout() {
     try {
-      await signOut(auth);
-      console.log("You log out!");
+      const currentUser = auth.currentUser;
+
+      if (currentUser && currentUser.isAnonymous) {
+        await currentUser.delete();
+        console.log("akun guest berhasil dihapus");
+      } else {
+        await signOut(auth);
+        console.log("You log out!");
+      }
     } catch (e) {
       console.error("Error logging out: ", e);
     }
@@ -363,6 +371,99 @@ export default class StringModel {
     }
   }
 
+  async getUserLikedTweets(uid: string) {
+    try {
+      const likesQuery = query(
+        collection(db, "tweet_like"),
+        where("uid", "==", uid),
+      );
+      const likesSnapshot = await getDocs(likesQuery);
+      const tweetIds = likesSnapshot.docs.map((d) => d.data().tweet_id);
+
+      if (tweetIds.length === 0) return [];
+
+      // Step B: Ambil detail tiap tweet beserta profile pembuatnya
+      const tweets = await Promise.all(
+        tweetIds.map(async (tweetId) => {
+          const tweetDoc = await getDoc(doc(db, "tweet", tweetId));
+          if (!tweetDoc.exists()) return null;
+
+          const tweetData = tweetDoc.data();
+          const userProfile = await this.getCurrentUserProfile(tweetData.uid);
+
+          return {
+            id: tweetDoc.id,
+            content: tweetData.content,
+            image_url: tweetData.image_url || "",
+            createAt: tweetData.createAt,
+            likesCount: tweetData.likes_count || 0,
+            uid: tweetData.uid,
+            name: userProfile?.name || "Unknown User",
+            username: userProfile?.username || "unknown",
+            avatar: userProfile?.avatar_url || "",
+          };
+        }),
+      );
+
+      return tweets
+        .filter((t) => t !== null)
+        .sort(
+          (a: any, b: any) =>
+            new Date(b.createAt || 0).getTime() -
+            new Date(a.createAt || 0).getTime(),
+        );
+    } catch (error) {
+      console.error("Gagal mengambil liked tweets:", error);
+      return [];
+    }
+  }
+
+  async getUserBookmarkedTweets(uid: string) {
+    try {
+      const bookmarkQuery = query(
+        collection(db, "bookmark"),
+        where("uid", "==", uid),
+      );
+
+      const bookmarkSnapshot = await getDocs(bookmarkQuery);
+      const tweetIds = bookmarkSnapshot.docs.map((d) => d.data().tweet_id);
+      if (tweetIds.length == 0) return [];
+
+      const tweets = await Promise.all(
+        tweetIds.map(async (tweetId) => {
+          const tweetDoc = await getDoc(doc(db, "tweet", tweetId));
+          if (!tweetDoc.exists()) return null;
+
+          const tweetData = tweetDoc.data();
+          const userProfile = await this.getCurrentUserProfile(tweetData.uid);
+
+          return {
+            id: tweetDoc.id,
+            content: tweetData.content,
+            image_url: tweetData.image_url || "",
+            createAt: tweetData.createAt,
+            likesCount: tweetData.likes_count || 0,
+            uid: tweetData.uid,
+            name: userProfile?.name || "Unknown User",
+            username: userProfile?.username || "unknown",
+            avatar: userProfile?.avatar_url || "",
+            isBookmark: true,
+          };
+        }),
+      );
+
+      return tweets
+        .filter((t) => t !== null)
+        .sort(
+          (a: any, b: any) =>
+            new Date(b.createAt || 0).getTime() -
+            new Date(a.createAt || 0).getTime(),
+        );
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
+  }
   async createComment(tweetId: string, uid: string, content: string) {
     try {
       const docRef = await addDoc(collection(db, "comment"), {

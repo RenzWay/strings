@@ -21,6 +21,7 @@ export default function ProfilePage() {
   const [followersCount, setFollowersCount] = useState(0);
   const [isFollowing, setIsFollowing] = useState(false);
   const [isFollowLoading, setIsFollowLoading] = useState(false);
+  const [userLikedTweets, setUserLikedTweets] = useState<any[]>([]);
   const [userTweets, setUserTweets] = useState<any[]>([]);
   const [isEditProfileModalOpen, setIsEditProfileModalOpen] = useState(false);
 
@@ -40,12 +41,14 @@ export default function ProfilePage() {
       }
 
       try {
-        const [profile, following, followers, tweets] = await Promise.all([
-          stringModel.getCurrentUserProfile(activeUid),
-          stringModel.getFollowingCount(activeUid),
-          stringModel.getFollowersCount(activeUid),
-          stringModel.getUserTweet(activeUid),
-        ]);
+        const [profile, following, followers, tweets, likedTweets] =
+          await Promise.all([
+            stringModel.getCurrentUserProfile(activeUid),
+            stringModel.getFollowingCount(activeUid),
+            stringModel.getFollowersCount(activeUid),
+            stringModel.getUserTweet(activeUid),
+            stringModel.getUserLikedTweets(activeUid),
+          ]);
 
         if (profile) {
           setUserData(profile as UserProfileData);
@@ -55,6 +58,7 @@ export default function ProfilePage() {
         setFollowingCount(following);
         setFollowersCount(followers);
         setUserTweets(tweets);
+        setUserLikedTweets(likedTweets);
 
         if (currentAuthUser && currentAuthUser.uid !== activeUid) {
           const followStatus = await stringModel.checkIfFollowing(
@@ -218,10 +222,10 @@ export default function ProfilePage() {
         </button> */}
         {isOwner && (
           <button
-            onClick={() => setPager("bookmarks")}
-            className={`flex-1 text-center py-3.5 text-[15px] text-default-500 ${pager == "bookmarks" ? "border-b-3 border-sky-500 font-bold" : "font-normal border-none"} hover:text-white transition-colors`}
+            onClick={() => setPager("likes")}
+            className={`flex-1 text-center py-3.5 text-[15px] text-default-500 ${pager == "likes" ? "border-b-3 border-sky-500 font-bold" : "font-normal border-none"} hover:text-white transition-colors`}
           >
-            Bookmarks
+            Likes
           </button>
         )}
       </div>
@@ -230,8 +234,8 @@ export default function ProfilePage() {
           5. DAFTAR POSTINGAN (Tinggal panggil CardString kamu yang udah jadi)
           ========================================================= */}
       <div className="flex flex-col">
-        {pager === "strings" &&
-          (userTweets.length > 0 ? (
+        {pager === "strings" ? (
+          userTweets.length > 0 ? (
             userTweets.map((tweet) => (
               <CardString
                 key={tweet.id}
@@ -253,30 +257,32 @@ export default function ProfilePage() {
             <div className="p-8 text-center text-default-500">
               Belum ada postingan.
             </div>
-          ))}
-        {/* : pager === "replies" ? (
-        <CardString
-          id="profile-reply"
-          avatar="https://img.heroui.chat/image/avatar?w=400&h=400&u=4"
-          name="Jane Doe"
-          username="janedoe"
-          createAt="5h"
-          commentCount={12}
-          likesCount={64}
-          isBookmark={false}
-        />
-        ) : pager === "bookmarks" ? (
-        <CardString
-          id="profile-bookmark"
-          avatar="https://img.heroui.chat/image/avatar?w=400&h=400&u=5"
-          name="Saved String"
-          username="saveduser"
-          createAt="1d"
-          commentCount={8}
-          likesCount={256}
-          isBookmark={true}
-        />
-        ) : null */}
+          )
+        ) : pager === "likes" ? (
+          userLikedTweets.length > 0 ? (
+            userLikedTweets.map((tweet) => (
+              <CardString
+                key={tweet.id}
+                id={tweet.id}
+                postUid={tweet.uid}
+                avatar={tweet.avatar}
+                name={tweet.name}
+                username={tweet.username}
+                createAt={tweet.createAt}
+                content={tweet.content}
+                imageUrl={tweet.image_url}
+                likesCount={tweet.likesCount}
+                commentCount={0}
+                isBookmark={false}
+                isComment={false}
+              />
+            ))
+          ) : (
+            <div className="p-8 text-center text-default-500">
+              Belum ada postingan yang disukai.
+            </div>
+          )
+        ) : null}
       </div>
     </section>
   );

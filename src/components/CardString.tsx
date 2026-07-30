@@ -197,20 +197,22 @@ export function CardString({
           <section className="flex-1">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <Link
-                  to={profileTarget}
-                  onClick={(e) => e.stopPropagation()}
-                  className="flex flex-wrap items-center gap-1 no-underline text-white text-sm md:text-base"
-                >
-                  <span className="font-semibold text-default-100 hover:underline cursor-pointer">
-                    {name}
-                  </span>
-                  <span className="text-default-500">@{username}</span>
-                  <span className="text-default-500">·</span>
+                <div className="flex flex-wrap items-center gap-1  text-sm md:text-base">
+                  <Link
+                    to={profileTarget}
+                    onClick={(e) => e.stopPropagation()}
+                    className="no-underline text-white flex gap-1"
+                  >
+                    <span className="font-semibold text-default-100 hover:underline cursor-pointer">
+                      {name}
+                    </span>
+                    <span className="text-default-500">@{username}</span>
+                    <span className="text-default-500">·</span>
+                  </Link>
                   <span className="text-default-500">
                     {formatDate(createAt)}
                   </span>
-                </Link>
+                </div>
               </div>
 
               <div onClick={(e) => e.stopPropagation()}>

@@ -38,11 +38,9 @@ export function SidebarDesktop() {
     <>
       <aside className="sticky top-0 hidden h-screen w-68.75 flex-none flex-col justify-between p-4 md:flex border-r border-default-100/30">
         <div className="flex flex-col gap-6">
-          <header className="flex items-center gap-3 text-xl font-bold px-2">
-            <Avatar className="size-9 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center">
-              <Avatar.Fallback>S</Avatar.Fallback>
-            </Avatar>
-            <span>Strings</span>
+          <header className="flex items-center text-xl font-medium px-2">
+            <img src="/S.svg" alt="logo" className="size-9" />
+            <span>trings</span>
           </header>
 
           <div className="flex flex-col gap-2">

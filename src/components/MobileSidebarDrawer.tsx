@@ -4,10 +4,9 @@ import type { MobileSidebarDrawerProps } from "../interface/interface";
 import { stringModel } from "../model/string-model";
 import { Avatar } from "@heroui/react";
 import { LuUser, LuBookmark, LuSettings, LuLogOut } from "react-icons/lu";
-import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth } from "../firebase/firebase";
 import { motion, AnimatePresence } from "framer-motion";
-import { FiX } from "react-icons/fi";
+import { FiUser, FiX } from "react-icons/fi";
 
 export function MobileSidebarDrawer({
   isOpen,
@@ -51,9 +50,7 @@ export function MobileSidebarDrawer({
     userData?.name || currentUser?.displayName || "Guest User";
   const displayUsername = userData?.username || "guest";
   const displayAvatar =
-    userData?.avatar_url ||
-    currentUser?.photoURL ||
-    "https://img.heroui.chat/image/avatar?w=400&h=400&u=3";
+    userData?.avatar_url || currentUser?.photoURL || "";
 
   return (
     <AnimatePresence>
@@ -130,7 +127,7 @@ export function MobileSidebarDrawer({
                 </button>
 
                 <button
-                  onClick={() => handleNavigate("/bookmarks")}
+                  onClick={() => handleNavigate("/bookmark")}
                   className="flex items-center gap-4 p-3 rounded-xl hover:bg-default-100/20 transition-colors text-left font-semibold text-lg"
                 >
                   <LuBookmark size={24} />

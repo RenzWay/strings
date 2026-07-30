@@ -50,7 +50,7 @@ export function useFollowNotification() {
               const authorProfile = await stringModel.getCurrentUserProfile(
                 newTweet.uid,
               );
-              const authorName = authorProfile?.name || "Seseorang";
+              const authorName = authorProfile?.name || "Someone";
 
               if (
                 "Notification" in window &&
