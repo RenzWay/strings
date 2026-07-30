@@ -9,6 +9,7 @@ import { useEffect } from "react";
 import { requestNotificationPermission } from "./utils/notification/requestNotification";
 import { useAuth } from "./auth/AuthContext";
 import BookmarkPage from "./pages/BookmarkPage";
+import TestPage from "./test/TestPage";
 
 function App() {
   const { user, loading } = useAuth();
@@ -23,6 +24,7 @@ function App() {
     { path: "/tweet/:id", element: <DetailPage /> },
     { path: "/login", element: <LoginPage /> },
     { path: "bookmark", element: <BookmarkPage /> },
+    { path: "/test", element: <TestPage /> },
   ];
 
   useEffect(() => {

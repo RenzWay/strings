@@ -1,13 +1,13 @@
 import { motion } from "framer-motion";
 import { FcGoogle } from "react-icons/fc";
 import { FiUser } from "react-icons/fi";
-import { useNavigate } from "react-router-dom";
 import { stringModel } from "../model/string-model";
 import { useState } from "react";
 
 export default function LoginPage() {
-  const navigate = useNavigate();
-  const [loadingType, setLoadingType] = useState<"google" | "guest" | null>(null);
+  const [loadingType, setLoadingType] = useState<"google" | "guest" | null>(
+    null,
+  );
   const isLoading = loadingType !== null;
 
   const handleGoogleLogin = async () => {
@@ -89,7 +89,7 @@ export default function LoginPage() {
             ) : (
               <>
                 <FiUser size={19} />
-                <span>Login with guest account</span>
+                <span>Try with guest account</span>
               </>
             )}
           </button>

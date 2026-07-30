@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { SidebarDesktop } from "../components/Sidebar-desktop";
 import { WidgetsBar, type WidgetVariant } from "../components/WidgetBar";
 import { BottomNav } from "../components/BottomNav";
@@ -16,7 +16,7 @@ type LayoutRouteConfig = {
 
 export default function MainLayout({ children }: MainLayoutProps) {
   const location = useLocation();
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
   const isHome = location.pathname === "/";
 
   useFollowNotification();
@@ -25,11 +25,18 @@ export default function MainLayout({ children }: MainLayoutProps) {
   const isProfilePage = location.pathname.startsWith("/profile");
   const isDetailPage = location.pathname.startsWith("/tweet");
   const isBookmarkPage = location.pathname.startsWith("/bookmark");
+  const isTestPage = location.pathname.startsWith("/test");
 
   const routeConfig: LayoutRouteConfig = {
-    showChrome: !isLoginPage,
-    showBottomNav: !(isLoginPage || isProfilePage || isDetailPage || isBookmarkPage),
-    showFab: !(isLoginPage || isDetailPage || isBookmarkPage),
+    showChrome: !(isLoginPage || isTestPage),
+    showBottomNav: !(
+      isLoginPage ||
+      isProfilePage ||
+      isDetailPage ||
+      isBookmarkPage ||
+      isTestPage
+    ),
+    showFab: !(isLoginPage || isDetailPage || isBookmarkPage || isTestPage),
     widgetVariant: location.pathname.startsWith("/explore")
       ? "search"
       : "default",

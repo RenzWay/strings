@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback } from "@heroui/react";
+import { Avatar } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { auth } from "../firebase/firebase";
 import { onAuthStateChanged, type User } from "firebase/auth";
