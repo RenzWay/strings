@@ -22,9 +22,21 @@ export default function AddPostModal({
   const [isLoading, setIsLoading] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string>("");
   const [userData, setUserData] = useState<UserProfileData | null>(null);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const MAX_CHAR = 300;
+  const remainingChar = MAX_CHAR - content.length;
 
   const isEditMode = Boolean(editPostId);
+
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
+    }
+  }, [content, isOpen]);
 
   useEffect(() => {
     if (isOpen) {
@@ -55,6 +67,14 @@ export default function AddPostModal({
       setSelectedImage(compressedBase64);
     } catch (e) {
       alert(`failed proces image`);
+    }
+  };
+
+  const handleContentChanger = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const text = e.target.value;
+
+    if (text.length <= MAX_CHAR) {
+      setContent(text);
     }
   };
 
@@ -150,11 +170,12 @@ export default function AddPostModal({
 
                 <div className="flex-1 flex flex-col gap-3 min-w-0">
                   <textarea
+                    ref={textareaRef}
                     value={content}
-                    onChange={(e) => setContent(e.target.value)}
+                    onChange={handleContentChanger}
                     placeholder="What is happening?!"
                     rows={4}
-                    className="w-full resize-none bg-transparent text-base text-white placeholder-neutral-500 focus:outline-none"
+                    className="w-full resize-none bg-transparent text-base text-white placeholder-neutral-500 focus:outline-none min-h-[100px] overflow-hidden"
                     autoFocus
                   />
 
@@ -204,19 +225,35 @@ export default function AddPostModal({
                     <FiSmile size={18} />
                   </button>
                 </div>
-                <Button
-                  type="submit"
-                  isDisabled={(!content.trim() && !selectedImage) || isLoading}
-                  className="rounded-full bg-sky-500 px-5 py-1.5 font-semibold text-white hover:bg-sky-600 disabled:opacity-50"
-                >
-                  {isLoading
-                    ? isEditMode
-                      ? "Saving..."
-                      : "Posting..."
-                    : isEditMode
-                      ? "Save"
-                      : "Post"}
-                </Button>
+
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`text-xs font-semibold ${
+                      remainingChar <= 20
+                        ? "text-red-500"
+                        : remainingChar <= 50
+                          ? "text-amber-400"
+                          : "text-neutral-500"
+                    }`}
+                  >
+                    {remainingChar} / 300
+                  </span>
+                  <Button
+                    type="submit"
+                    isDisabled={
+                      (!content.trim() && !selectedImage) || isLoading
+                    }
+                    className="rounded-full bg-sky-500 px-5 py-1.5 font-semibold text-white hover:bg-sky-600 disabled:opacity-50"
+                  >
+                    {isLoading
+                      ? isEditMode
+                        ? "Saving..."
+                        : "Posting..."
+                      : isEditMode
+                        ? "Save"
+                        : "Post"}
+                  </Button>
+                </div>
               </div>
             </form>
           </motion.div>

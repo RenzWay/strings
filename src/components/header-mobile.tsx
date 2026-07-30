@@ -108,7 +108,7 @@ export function HeaderMobile({
               <Avatar.Fallback>{fallbackLetter}</Avatar.Fallback>
             </Avatar>
           </button>
-          <img src="/S.svg" alt="logo" />
+          <img className="w-5" src="/S.svg" alt="logo" />
           <div className="w-10 h-10"> </div>
         </div>
 

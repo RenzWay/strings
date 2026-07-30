@@ -4,27 +4,42 @@ import { HeaderMobile } from "../components/header-mobile";
 import { HeaderDesktop } from "../components/header-desktop";
 import { stringModel } from "../model/string-model";
 import { CardStringSkeleton } from "../components/CardStringSkeleton";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "../firebase/firebase";
+import { useNavigate } from "react-router-dom";
 
 export default function HomePage() {
+  const navigate = useNavigate();
   const [pager, setPager] = useState("for-you");
   const [allTweets, setAllTweets] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const fetchTweets = async () => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setIsLoading(true);
       try {
-        const tweets = await stringModel.getAllTweets();
-        setAllTweets(tweets);
+        if (pager === "following") {
+          if (currentUser) {
+            const followingTweets = await stringModel.getFollowingTweets(
+              currentUser.uid,
+            );
+            setAllTweets(followingTweets);
+          } else {
+            setAllTweets([]);
+          }
+        } else {
+          const allTweets = await stringModel.getAllTweets();
+          setAllTweets(allTweets);
+        }
       } catch (error) {
-        console.error(error);
+        console.error("Gagal mengambil data feed:", error);
       } finally {
         setIsLoading(false);
       }
-    };
+    });
 
-    fetchTweets();
-  }, []);
+    return () => unsubscribe();
+  }, [pager]);
 
   return (
     <section className="min-h-screen">
@@ -55,15 +70,43 @@ export default function HomePage() {
               isComment={false}
             />
           ))
-        ) : (
-          <div className="rounded-xl border p-4 shadow-sm">
-            <h2 className="text-lg font-semibold">Following</h2>
-            <p className="mt-2 text-sm text-gray-600">
-              Konten following bisa pakai logic yang sama, tinggal ganti
-              datanya.
-            </p>
-          </div>
-        )}
+        ) : pager === "following" ? (
+          allTweets.length > 0 ? (
+            allTweets.map((tweet) => (
+              <CardString
+                key={tweet.id}
+                id={tweet.id}
+                postUid={tweet.uid}
+                avatar={tweet.avatar}
+                name={tweet.name}
+                username={tweet.username}
+                createAt={tweet.createAt}
+                content={tweet.content}
+                imageUrl={tweet.image_url}
+                likesCount={tweet.likesCount}
+                commentCount={0}
+                isBookmark={false}
+                isComment={false}
+              />
+            ))
+          ) : (
+            <div className="flex flex-col items-center justify-center p-8 text-center gap-2">
+              <h3 className="text-lg font-bold text-white">
+                Lini masa Following sepi
+              </h3>
+              <p className="text-sm text-default-500 max-w-xs">
+                Kamu belum mengikuti siapapun atau akun yang kamu ikuti belum
+                membuat postingan.
+              </p>
+              <button
+                onClick={() => navigate("/explore")}
+                className="mt-3 bg-sky-500 hover:bg-sky-600 text-white text-sm font-bold px-5 py-2 rounded-full transition-colors"
+              >
+                Cari Orang di Explore
+              </button>
+            </div>
+          )
+        ) : null}
       </main>
     </section>
   );

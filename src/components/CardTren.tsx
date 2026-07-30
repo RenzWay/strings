@@ -1,57 +1,62 @@
 import { Dropdown } from "@heroui/react";
 import { FiMoreHorizontal } from "react-icons/fi";
+import type { TrendItem } from "../interface/type";
 
-type TrendItem = {
-  subTitle: string;
-  title: string;
-  category: string;
-};
-
-export function CardTren({ item }: { item: TrendItem[] }) {
+export function CardTren({
+  item,
+  onItemClick,
+}: {
+  item: TrendItem[];
+  onItemClick?: (title: string) => void;
+}) {
   return (
-    <>
+    <div className="flex flex-col">
       {item.map((row, index) => (
         <div
           key={index}
-          className="flex items-center justify-between px-8 py-2">
+          onClick={() => onItemClick && onItemClick(row.title)}
+          className="flex items-center justify-between px-4 py-3 hover:bg-neutral-900/40 cursor-pointer transition-colors border-b border-neutral-900"
+        >
           <div>
-            <h4 className="text-xs font-medium text-gray-500 p-0">
+            <h4 className="text-xs font-medium text-neutral-500 p-0">
               {row.subTitle}
             </h4>
-            <h3 className="text-sm">{row.title}</h3>
+            <h3 className="text-sm font-bold text-neutral-200 hover:underline mt-0.5">
+              {row.title}
+            </h3>
+            {row.postsCount && (
+              <span className="text-[11px] text-neutral-500 block mt-0.5">
+                {row.postsCount}
+              </span>
+            )}
           </div>
 
-          <Dropdown>
-            <Dropdown.Trigger
-              aria-label={`Open menu for ${row.title}`}
-              className="rounded-full p-2 text-default-500 transition-colors hover:bg-sky-500/10 hover:text-sky-500">
-              <span>
-                <FiMoreHorizontal />
-              </span>
-            </Dropdown.Trigger>
-            <Dropdown.Popover>
-              <Dropdown.Menu
-                onAction={(key) => console.log(`Selected: ${key}`)}>
-                <Dropdown.Item id="new-file" textValue="New file">
-                  New file
-                </Dropdown.Item>
-                <Dropdown.Item id="copy-link" textValue="Copy link">
-                  Copy link
-                </Dropdown.Item>
-                <Dropdown.Item id="edit-file" textValue="Edit file">
-                  Edit file
-                </Dropdown.Item>
-                <Dropdown.Item
-                  id="delete-file"
-                  textValue="Delete file"
-                  variant="danger">
-                  Delete file
-                </Dropdown.Item>
-              </Dropdown.Menu>
-            </Dropdown.Popover>
-          </Dropdown>
+          <div onClick={(e) => e.stopPropagation()}>
+            <Dropdown>
+              <Dropdown.Trigger
+                aria-label={`Open menu for ${row.title}`}
+                className="rounded-full p-2 text-neutral-500 transition-colors hover:bg-sky-500/10 hover:text-sky-500"
+              >
+                <span>
+                  <FiMoreHorizontal />
+                </span>
+              </Dropdown.Trigger>
+              <Dropdown.Popover>
+                <Dropdown.Menu
+                  onAction={(key) => console.log(`Selected: ${key}`)}
+                >
+                  <Dropdown.Item id="not-interested" textValue="Not interested">
+                    Not interested in this
+                  </Dropdown.Item>
+                  <Dropdown.Item id="copy-link" textValue="Copy link">
+                    Copy link
+                  </Dropdown.Item>
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
+          </div>
         </div>
       ))}
-    </>
+    </div>
   );
 }

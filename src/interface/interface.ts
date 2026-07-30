@@ -103,3 +103,17 @@ export interface AddPostModalProps {
   initialImage?: string;
   isComment?: boolean;
 }
+
+export interface ExploreHeaderProps {
+  pager: string;
+  onPagerChange: (value: string) => void;
+  searchQuery: string;
+  onSearchChange: (value: string) => void;
+  onSearchSubmit: () => void;
+  onClearSearch?: () => void;
+  isSearching?: boolean;
+  avatarUrl?: string;
+  recentSearches?: string[];
+  onSelectRecent?: (query: string) => void;
+  onClearHistory?: () => void;
+}

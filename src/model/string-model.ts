@@ -793,6 +793,118 @@ export default class StringModel {
       throw e;
     }
   }
+
+  async getFollowingTweets(currentUid: string) {
+    try {
+      const followQuery = query(
+        collection(db, "follow"),
+        where("follower_uid", "==", currentUid)
+      );
+      const followSnap = await getDocs(followQuery);
+      const followingUids = followSnap.docs.map((d) => d.data().following_uid);
+
+      if (followingUids.length === 0) return [];
+
+      const allTweets = await this.getAllTweets();
+      const followingTweets = allTweets.filter((tweet) =>
+        followingUids.includes(tweet.uid)
+      );
+
+      return followingTweets;
+    } catch (error) {
+      console.error("Gagal mengambil following tweets:", error);
+      return [];
+    }
+  }
+
+  /**
+   * ========================================================
+   * === FITUR EXPLORE & SEARCH (Kompatibel Web & Kotlin) ===
+   * ========================================================
+   */
+
+  /**
+   * Ambil postingan terpopuler (explore)
+   */
+  async getTopTweets(limitCount: number = 10) {
+    try {
+      // Query ambil postingan diurutkan dari likes_count terbanyak
+      const q = query(
+        collection(db, "tweet"),
+        orderBy("likes_count", "desc")
+      );
+      const querySnapshot = await getDocs(q);
+
+      const topDocs = querySnapshot.docs.slice(0, limitCount);
+
+      const tweetsWithUser = await Promise.all(
+        topDocs.map(async (docSnap) => {
+          const tweetData = docSnap.data();
+          const userProfile = await this.getCurrentUserProfile(tweetData.uid);
+
+          return {
+            id: docSnap.id,
+            content: tweetData.content,
+            image_url: tweetData.image_url || "",
+            createAt: tweetData.createAt,
+            likesCount: tweetData.likes_count || 0,
+            uid: tweetData.uid,
+            name: userProfile?.name || "Unknown User",
+            username: userProfile?.username || "unknown",
+            avatar: userProfile?.avatar_url || "",
+          };
+        })
+      );
+
+      return tweetsWithUser;
+    } catch (error) {
+      console.error("Gagal mengambil top tweets:", error);
+      return [];
+    }
+  }
+
+  /**
+   *  Search Postingan Berdasarkan Kata Kunci / Hashtag
+   */
+  async searchTweets(keyword: string) {
+    try {
+      if (!keyword.trim()) return [];
+      const cleanKeyword = keyword.toLowerCase().trim();
+
+      // Ambil semua tweet lalu filter berdasarkan teks kontennya (Case-Insensitive)
+      const allTweets = await this.getAllTweets();
+      return allTweets.filter((tweet) =>
+        tweet.content.toLowerCase().includes(cleanKeyword)
+      );
+    } catch (error) {
+      console.error("Gagal search tweets:", error);
+      return [];
+    }
+  }
+
+  /**
+   *  Search User Berdasarkan Nama atau Username
+   */
+  async searchUsers(keyword: string) {
+    try {
+      if (!keyword.trim()) return [];
+      const cleanKeyword = keyword.toLowerCase().trim();
+
+      const q = query(collection(db, "users"));
+      const snap = await getDocs(q);
+
+      const users = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+      return users.filter((u: any) => {
+        const nameMatch = u.name?.toLowerCase().includes(cleanKeyword);
+        const usernameMatch = u.username?.toLowerCase().includes(cleanKeyword);
+        return nameMatch || usernameMatch;
+      });
+    } catch (error) {
+      console.error("Gagal search users:", error);
+      return [];
+    }
+  }
 }
 
 export const stringModel = new StringModel();

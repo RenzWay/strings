@@ -10,6 +10,7 @@ import { useFollowNotification } from "../utils/notification/Notification";
 type LayoutRouteConfig = {
   showChrome: boolean;
   showBottomNav: boolean;
+  showFab: boolean;
   widgetVariant?: WidgetVariant;
 };
 
@@ -23,10 +24,12 @@ export default function MainLayout({ children }: MainLayoutProps) {
   const isLoginPage = location.pathname.startsWith("/login");
   const isProfilePage = location.pathname.startsWith("/profile");
   const isDetailPage = location.pathname.startsWith("/tweet");
+  const isBookmarkPage = location.pathname.startsWith("/bookmark");
 
   const routeConfig: LayoutRouteConfig = {
     showChrome: !isLoginPage,
-    showBottomNav: !(isLoginPage || isProfilePage || isDetailPage),
+    showBottomNav: !(isLoginPage || isProfilePage || isDetailPage || isBookmarkPage),
+    showFab: !(isLoginPage || isDetailPage || isBookmarkPage),
     widgetVariant: location.pathname.startsWith("/explore")
       ? "search"
       : "default",
@@ -51,9 +54,9 @@ export default function MainLayout({ children }: MainLayoutProps) {
           <WidgetsBar variant={routeConfig.widgetVariant} />
         )}
       </div>
+      {routeConfig.showFab && <FloatingActionButton />}
       {routeConfig.showBottomNav && (
         <>
-          <FloatingActionButton />
           <BottomNav />
         </>
       )}
