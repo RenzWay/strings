@@ -13,11 +13,15 @@ export default function LoginPage() {
   const handleGoogleLogin = async () => {
     setLoadingType("google");
     try {
-      await stringModel.loginWithGoogle();
-      navigate("/");
-    } catch (err) {
+      const user = await stringModel.loginWithGoogle();
+      if (user) {
+        navigate("/");
+      }
+    } catch (err: any) {
       console.error("error logging", err);
-      alert(`Gagal login dengan Google: ${err}`);
+      if (err?.code !== "auth/popup-closed-by-user") {
+        alert(`Gagal login dengan Google: ${err?.message || err}`);
+      }
     } finally {
       setLoadingType(null);
     }

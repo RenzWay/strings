@@ -30,15 +30,6 @@ export default class StringModel {
         prompt: "select_account",
       });
 
-      const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-        navigator.userAgent
-      );
-
-      if (isMobile) {
-        await signInWithRedirect(auth, provider);
-        return;
-      }
-
       let user;
       try {
         const result = await signInWithPopup(auth, provider);
@@ -50,7 +41,6 @@ export default class StringModel {
         );
         if (
           popupError?.code === "auth/popup-blocked" ||
-          popupError?.code === "auth/popup-closed-by-user" ||
           popupError?.code === "auth/cancelled-popup-request" ||
           popupError?.code === "auth/operation-not-supported-in-this-environment"
         ) {
@@ -60,28 +50,7 @@ export default class StringModel {
         throw popupError;
       }
 
-      if (user) {
-        const userRef = doc(db, "users", user.uid);
-        const userSnap = await getDoc(userRef);
-
-        if (!userSnap.exists()) {
-          await setDoc(userRef, {
-            uid: user.uid,
-            username: user.email
-              ? user.email.split("@")[0]
-              : `user_${user.uid.slice(0, 5)}`,
-            name: user.displayName || "String User",
-            bio: "Hello, I am using String!",
-            avatar_url: user.photoURL || "",
-            banner_url: "",
-            is_private: false,
-            is_verified: false,
-            is_anonymous: false, // User resmi
-            createAt: new Date().toISOString(),
-          });
-        }
-        return user;
-      }
+      return user;
     } catch (e) {
       console.error("Error logging in with Google: ", e);
       throw e;
