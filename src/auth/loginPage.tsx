@@ -13,10 +13,7 @@ export default function LoginPage() {
   const handleGoogleLogin = async () => {
     setLoadingType("google");
     try {
-      const user = await stringModel.loginWithGoogle();
-      if (user) {
-        navigate("/");
-      }
+      await stringModel.loginWithGoogle();
     } catch (err: any) {
       console.error("error logging", err);
       if (err?.code !== "auth/popup-closed-by-user") {
@@ -31,7 +28,6 @@ export default function LoginPage() {
     setLoadingType("guest");
     try {
       await stringModel.loginAsGuest();
-      navigate("/");
     } catch (err) {
       console.error("error logging", err);
       alert(`Failure login guest: ${err}`);

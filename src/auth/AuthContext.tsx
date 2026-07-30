@@ -26,16 +26,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (currentUser) {
         setUser(currentUser);
-        const profileData = await stringModel.getCurrentUserProfile(
-          currentUser.uid,
-        );
-        if (profileData) {
-          setUser(profileData);
+        setLoading(false);
+        try {
+          const profileData = await stringModel.getCurrentUserProfile(
+            currentUser.uid,
+          );
+          if (profileData) {
+            setUser(profileData);
+          }
+        } catch (err) {
+          console.error("Error fetching user profile:", err);
         }
       } else {
         setUser(null);
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => unsubscribe();
