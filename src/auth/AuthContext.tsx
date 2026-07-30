@@ -1,5 +1,9 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { onAuthStateChanged, type User } from "firebase/auth";
+import {
+  onAuthStateChanged,
+  getRedirectResult,
+  type User,
+} from "firebase/auth";
 import { auth } from "../firebase/firebase";
 import type { DocumentData } from "firebase/firestore";
 import { stringModel } from "../model/string-model";
@@ -15,11 +19,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    getRedirectResult(auth).catch((error) => {
+      alert(`Error processing redirect login result: ${error}`);
+    });
+
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (currentUser) {
         setUser(currentUser);
         const profileData = await stringModel.getCurrentUserProfile(
-          currentUser.uid
+          currentUser.uid,
         );
         if (profileData) {
           setUser(profileData);

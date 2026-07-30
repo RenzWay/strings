@@ -15,9 +15,22 @@ export function MobileSidebarDrawer({
   userData,
 }: MobileSidebarDrawerProps) {
   const navigate = useNavigate();
+  const [followingCount, setFollowingCount] = useState(0);
+  const [followersCount, setFollowersCount] = useState(0);
 
-  // Ambil instance user aktif langsung dari Firebase Auth tanpa state/listener ekstra
   const currentUser = auth.currentUser;
+
+  useEffect(() => {
+    if (isOpen && currentUser) {
+      Promise.all([
+        stringModel.getFollowingCount(currentUser.uid),
+        stringModel.getFollowersCount(currentUser.uid),
+      ]).then(([following, followers]) => {
+        setFollowersCount(followers);
+        setFollowingCount(following);
+      });
+    }
+  }, [isOpen, currentUser]);
 
   const handleLogout = async () => {
     await stringModel.logout();
@@ -26,7 +39,6 @@ export function MobileSidebarDrawer({
   };
 
   const handleNavigate = (path: string) => {
-    // Cek apakah ada session aktif di Firebase Auth
     if (currentUser) {
       navigate(path);
     } else {
@@ -35,7 +47,8 @@ export function MobileSidebarDrawer({
     onClose();
   };
 
-  const displayName = userData?.name || currentUser?.displayName || "Guest User";
+  const displayName =
+    userData?.name || currentUser?.displayName || "Guest User";
   const displayUsername = userData?.username || "guest";
   const displayAvatar =
     userData?.avatar_url ||
@@ -60,14 +73,16 @@ export function MobileSidebarDrawer({
             exit={{ x: "-100%" }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
             onClick={(e) => e.stopPropagation()}
-            className="m-0 max-w-xs w-full h-full fixed left-0 top-0 bg-black border-r border-default-100/30 text-white z-85">
+            className="m-0 max-w-xs w-full h-full fixed left-0 top-0 bg-black border-r border-default-100/30 text-white z-85"
+          >
             <div className="p-5 flex flex-col justify-between h-full">
               {/* Top Section: User Profile */}
               <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between">
                   <Avatar
                     className="size-10 rounded-full cursor-pointer"
-                    onClick={() => handleNavigate(`/profile`)}>
+                    onClick={() => handleNavigate(`/profile`)}
+                  >
                     <Avatar.Image src={displayAvatar} />
                     <Avatar.Fallback>
                       {displayName[0]?.toUpperCase() || "G"}
@@ -90,12 +105,16 @@ export function MobileSidebarDrawer({
 
                 <div className="flex items-center gap-4 text-sm pt-1">
                   <div>
-                    <span className="font-bold text-white">128</span>{" "}
-                    <span className="text-default-500">Following</span>
+                    <span className="font-bold text-white">
+                      {followingCount}
+                    </span>
+                    <span className="text-default-500"> Following </span>
                   </div>
                   <div>
-                    <span className="font-bold text-white">1.2K</span>{" "}
-                    <span className="text-default-500">Followers</span>
+                    <span className="font-bold text-white">
+                      {followersCount}
+                    </span>
+                    <span className="text-default-500"> Followers </span>
                   </div>
                 </div>
               </div>
@@ -104,21 +123,24 @@ export function MobileSidebarDrawer({
               <div className="grow flex flex-col gap-2 mt-8">
                 <button
                   onClick={() => handleNavigate(`/profile`)}
-                  className="flex items-center gap-4 p-3 rounded-xl hover:bg-default-100/20 transition-colors text-left font-semibold text-lg">
+                  className="flex items-center gap-4 p-3 rounded-xl hover:bg-default-100/20 transition-colors text-left font-semibold text-lg"
+                >
                   <LuUser size={24} />
                   <span>Profile</span>
                 </button>
 
                 <button
                   onClick={() => handleNavigate("/bookmarks")}
-                  className="flex items-center gap-4 p-3 rounded-xl hover:bg-default-100/20 transition-colors text-left font-semibold text-lg">
+                  className="flex items-center gap-4 p-3 rounded-xl hover:bg-default-100/20 transition-colors text-left font-semibold text-lg"
+                >
                   <LuBookmark size={24} />
                   <span>Bookmarks</span>
                 </button>
 
                 <button
                   onClick={() => handleNavigate("/settings")}
-                  className="flex items-center gap-4 p-3 rounded-xl hover:bg-default-100/20 transition-colors text-left font-semibold text-lg">
+                  className="flex items-center gap-4 p-3 rounded-xl hover:bg-default-100/20 transition-colors text-left font-semibold text-lg"
+                >
                   <LuSettings size={24} />
                   <span>Settings</span>
                 </button>
@@ -129,7 +151,8 @@ export function MobileSidebarDrawer({
                 {currentUser && (
                   <button
                     onClick={handleLogout}
-                    className="flex items-center gap-4 p-3 w-full rounded-xl hover:bg-red-500/10 text-red-500 transition-colors text-left font-semibold">
+                    className="flex items-center gap-4 p-3 w-full rounded-xl hover:bg-red-500/10 text-red-500 transition-colors text-left font-semibold"
+                  >
                     <LuLogOut size={22} />
                     <span>Log out</span>
                   </button>

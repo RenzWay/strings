@@ -99,7 +99,7 @@ function DefaultWidgetContent() {
       </div>
 
       {/* 2. DAILY VIBE CHECK & QUOTES */}
-      <div className="flex flex-col gap-3.5 rounded-2xl border border-sky-500/20 bg-gradient-to-b from-sky-950/30 to-neutral-900/80 p-4 backdrop-blur-sm shadow-lg shadow-sky-950/10">
+      <div className="flex flex-col gap-3.5 rounded-2xl border border-sky-500/20 bg-linear-to-b from-sky-950/30 to-neutral-900/80 p-4 backdrop-blur-sm shadow-lg shadow-sky-950/10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400">
             <FiZap size={16} /> Daily Vibe
@@ -209,7 +209,7 @@ function DefaultWidgetContent() {
           {activeMembers.map((user, i) => (
             <div key={i} className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="size-8 shrink-0 rounded-full bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center font-bold text-xs text-white shadow">
+                <div className="size-8 shrink-0 rounded-full bg-linear-to-br from-sky-500 to-indigo-600 flex items-center justify-center font-bold text-xs text-white shadow">
                   {user.avatar}
                 </div>
                 <div className="flex flex-col min-w-0 leading-tight">

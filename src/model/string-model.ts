@@ -2,6 +2,7 @@ import {
   GoogleAuthProvider,
   signInAnonymously,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from "firebase/auth";
 import { auth, db } from "../firebase/firebase";
@@ -25,32 +26,65 @@ export default class StringModel {
   async loginWithGoogle() {
     try {
       const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
-      const user = result.user;
+      provider.setCustomParameters({
+        prompt: "select_account",
+      });
 
-      const userRef = doc(db, "users", user.uid);
-      const userSnap = await getDoc(userRef);
+      const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
+        navigator.userAgent
+      );
 
-      if (!userSnap.exists()) {
-        await setDoc(userRef, {
-          uid: user.uid,
-          username: user.email
-            ? user.email.split("@")[0]
-            : `user_${user.uid.slice(0, 5)}`,
-          name: user.displayName || "String User",
-          bio: "Hello, I am using String!",
-          avatar_url: user.photoURL || "",
-          banner_url: "",
-          is_private: false,
-          is_verified: false,
-          is_anonymous: false, // User resmi
-          createAt: new Date().toISOString(),
-        });
+      if (isMobile) {
+        await signInWithRedirect(auth, provider);
+        return;
       }
 
-      return user;
+      let user;
+      try {
+        const result = await signInWithPopup(auth, provider);
+        user = result.user;
+      } catch (popupError: any) {
+        console.warn(
+          "signInWithPopup failed, falling back to signInWithRedirect:",
+          popupError
+        );
+        if (
+          popupError?.code === "auth/popup-blocked" ||
+          popupError?.code === "auth/popup-closed-by-user" ||
+          popupError?.code === "auth/cancelled-popup-request" ||
+          popupError?.code === "auth/operation-not-supported-in-this-environment"
+        ) {
+          await signInWithRedirect(auth, provider);
+          return;
+        }
+        throw popupError;
+      }
+
+      if (user) {
+        const userRef = doc(db, "users", user.uid);
+        const userSnap = await getDoc(userRef);
+
+        if (!userSnap.exists()) {
+          await setDoc(userRef, {
+            uid: user.uid,
+            username: user.email
+              ? user.email.split("@")[0]
+              : `user_${user.uid.slice(0, 5)}`,
+            name: user.displayName || "String User",
+            bio: "Hello, I am using String!",
+            avatar_url: user.photoURL || "",
+            banner_url: "",
+            is_private: false,
+            is_verified: false,
+            is_anonymous: false, // User resmi
+            createAt: new Date().toISOString(),
+          });
+        }
+        return user;
+      }
     } catch (e) {
       console.error("Error logging in with Google: ", e);
+      throw e;
     }
   }
 
