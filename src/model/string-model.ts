@@ -11,13 +11,16 @@ import {
   collection,
   deleteDoc,
   doc,
+  DocumentSnapshot,
   getCountFromServer,
   getDoc,
   getDocs,
   increment,
+  limit,
   orderBy,
   query,
   setDoc,
+  startAfter,
   updateDoc,
   where,
 } from "firebase/firestore";
@@ -264,6 +267,48 @@ export default class StringModel {
       return [];
     }
   }
+
+  async getTweetsPaginated(lastDoc: DocumentSnapshot | null = null, limitCount: number = 10) {
+  try {
+    let q = query(
+      collection(db, "tweet"),
+      orderBy("createAt", "desc"),
+      limit(limitCount)
+    );
+
+    // Kalau ada dokumen terakhir, ambil data SETELAH dokumen tersebut
+    if (lastDoc) {
+      q = query(
+        collection(db, "tweet"),
+        orderBy("createAt", "desc"),
+        startAfter(lastDoc),
+        limit(limitCount)
+      );
+    }
+
+    const snap = await getDocs(q);
+    const lastVisible = snap.docs[snap.docs.length - 1] || null;
+
+    const tweets = await Promise.all(
+      snap.docs.map(async (docSnap) => {
+        const tweetData = docSnap.data();
+        const userProfile = await this.getCurrentUserProfile(tweetData.uid);
+        return {
+          id: docSnap.id,
+          ...tweetData,
+          name: userProfile?.name || "Unknown User",
+          username: userProfile?.username || "unknown",
+          avatar: userProfile?.avatar_url || "",
+        };
+      })
+    );
+
+    return { tweets, lastVisible };
+  } catch (error) {
+    console.error("Gagal get paginated tweets:", error);
+    return { tweets: [], lastVisible: null };
+  }
+}
 
   async getUserTweet(uid: string) {
     try {
